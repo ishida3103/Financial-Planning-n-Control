@@ -14,6 +14,8 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CardsPage } from '@/features/cards/CardsPage'
 import { BudgetPage } from '@/features/budget/BudgetPage'
 import { DebtsPage } from '@/features/debts/DebtsPage'
+import { GroupsPage } from '@/features/groups/GroupsPage'
+import { TripsPage } from '@/features/trips/TripsPage'
 import { GoalsPage } from '@/features/goals/GoalsPage'
 import { InvestmentsPage } from '@/features/investments/InvestmentsPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
@@ -37,6 +39,8 @@ const READY: Record<string, React.ReactNode> = {
   '/investimentos': <InvestmentsPage />,
   '/metas': <GoalsPage />,
   '/dividas': <DebtsPage />,
+  '/grupos': <GroupsPage />,
+  '/viagens': <TripsPage />,
   '/configuracoes': <SettingsPage />,
 }
 

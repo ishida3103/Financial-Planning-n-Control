@@ -1,5 +1,8 @@
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ChevronRight as Go, Info, Plus } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Segmented } from '@/components/page'
+import { GroupOverview } from '@/features/groups/GroupOverview'
+import { useMyGroups, type MyGroup } from '@/features/groups/useMyGroups'
 import { Link } from 'react-router'
 import { useUi } from '@/app/ui-state'
 import { CategoryIcon } from '@/components/category-icon'
@@ -100,18 +103,20 @@ function BudgetRow({ row }: { row: DashboardModel['budget'][number] }) {
   )
 }
 
-/** "Só eu" now; groups arrive later, so the second option leads to the Grupos screen meanwhile. */
-function ViewSwitch() {
-  return (
-    <div role="group" aria-label="Visão" className="flex rounded-lg border bg-background p-0.5 text-sm">
-      <span aria-current="true" className="rounded-md bg-brand-soft px-3 py-1.5 font-medium text-primary">
-        Só eu
-      </span>
-      <Link to="/grupos" className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
-        Grupos
-      </Link>
-    </div>
-  )
+/** "Só eu" or one of the groups (RF-40). */
+function ViewSwitch({ value, onChange, groups }: { value: string; onChange: (v: string) => void; groups: MyGroup[] }) {
+  if (groups.length === 0)
+    return (
+      <div role="group" aria-label="Visão" className="flex rounded-lg border bg-background p-0.5 text-sm">
+        <span aria-current="true" className="rounded-md bg-brand-soft px-3 py-1.5 font-medium text-primary">
+          Só eu
+        </span>
+        <Link to="/grupos" className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          Grupos
+        </Link>
+      </div>
+    )
+  return <Segmented label="Visão" value={value} options={[{ value: 'me', label: 'Só eu' }, ...groups.map((g) => ({ value: g.id, label: g.name }))]} onChange={onChange} />
 }
 
 export function DashboardPage() {
@@ -119,6 +124,9 @@ export function DashboardPage() {
   const shiftMonth = useUi((s) => s.shiftMonth)
   const { data: accounts = [] } = useCollection('accounts')
   const m = useDashboard(month)
+  const groups = useMyGroups()
+  const [view, setView] = useState('me')
+  const group = groups.find((g) => g.id === view)
   const openNew = useEntryDialog((s) => s.openNew)
   const spentPct = m.plannedMinor > 0 ? Math.round((m.spentMinor / m.plannedMinor) * 100) : null
 
@@ -138,13 +146,17 @@ export function DashboardPage() {
               <ChevronRight />
             </Button>
           </div>
-          <ViewSwitch />
+          <ViewSwitch value={view} onChange={setView} groups={groups} />
           <Button className="w-full sm:ml-auto sm:w-auto" onClick={() => openNew()}>
             <Plus aria-hidden />
             Novo lançamento
           </Button>
         </div>
       </header>
+      {group ? (
+        <GroupOverview group={group} month={month} />
+      ) : (
+      <>
 
       {m.isExample && (
       <div role="note" className="flex items-start gap-3 rounded-xl border border-primary/15 bg-brand-soft px-4 py-3 text-sm text-emerald-950">
@@ -308,6 +320,8 @@ export function DashboardPage() {
           })}
         </ul>
       </Panel>
+      </>
+      )}
     </div>
   )
 }

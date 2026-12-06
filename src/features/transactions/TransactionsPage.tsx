@@ -24,6 +24,7 @@ import { toMonth } from '@/domain/dates'
 import type { Transaction } from '@/domain/schemas'
 import { useFinance } from '@/features/finance/useFinance'
 import { useMyGroups } from '@/features/groups/useMyGroups'
+import { useMyTrips } from '@/features/trips/useMyTrips'
 import { monthLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useEntryDialog } from './TransactionDialog'
@@ -33,6 +34,7 @@ type Period = 'month' | 'custom'
 export function TransactionsPage() {
   const f = useFinance()
   const groups = useMyGroups()
+  const trips = useMyTrips()
   const month = useUi((s) => s.month)
   const openNew = useEntryDialog((s) => s.openNew)
   const openEdit = useEntryDialog((s) => s.openEdit)
@@ -123,7 +125,7 @@ export function TransactionsPage() {
       parts.push(f.card(t.card_id)?.name ?? f.account(t.account_id)?.name ?? '')
       if (t.card_id && t.invoice_month) parts.push(`fatura ${monthLabel(t.invoice_month).toLowerCase()}`)
     }
-    if (t.trip_id) parts.push(f.trips.find((x) => x.id === t.trip_id)?.name ?? '')
+    if (t.trip_id) parts.push(trips.find((x) => x.id === t.trip_id)?.name ?? '')
     if (t.group_id) parts.push(groups.find((g) => g.id === t.group_id)?.name ?? 'Grupo')
     return parts.filter(Boolean).join(' · ')
   }
@@ -241,7 +243,7 @@ export function TransactionsPage() {
             {(p) => (
               <NativeSelect {...p} value={tripId} onChange={(e) => setTripId(e.target.value)}>
                 <option value="">Todas</option>
-                {f.trips.map((t) => (
+                {trips.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

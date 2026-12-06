@@ -49,3 +49,19 @@ describe('validateShares', () => {
     expect(validateShares([12000, -2000])).toBe(false)
   })
 })
+
+describe('RF-36 — acerto de contas do grupo', () => {
+  it('quem pagou mais recebe a diferença dos outros', async () => {
+    const { settle } = await import('./split')
+    // A pagou 300, B 0, C 0; cada um deve 100
+    const t = settle(new Map([['A', 200_00], ['B', -100_00], ['C', -100_00]]))
+    expect(t).toEqual([
+      { from: 'B', to: 'A', amount_minor: 100_00 },
+      { from: 'C', to: 'A', amount_minor: 100_00 },
+    ])
+  })
+  it('contas quites não geram transferências', async () => {
+    const { settle } = await import('./split')
+    expect(settle(new Map([['A', 0], ['B', 0]]))).toEqual([])
+  })
+})

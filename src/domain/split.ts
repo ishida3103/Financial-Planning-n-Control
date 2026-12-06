@@ -39,3 +39,27 @@ export function splitByShares(
     members.map((m) => m.shareBps),
   ).map((share, i) => ({ id: members[i].id, share }))
 }
+
+/**
+ * Settle-up (acerto de contas): who pays whom so everyone ends up paying exactly their share.
+ * `balances` = paid − share per member (positive = should receive). Greedy: biggest debtor pays biggest creditor,
+ * which keeps the number of transfers at most n − 1.
+ */
+export function settle(balances: ReadonlyMap<string, number>): { from: string; to: string; amount_minor: number }[] {
+  const debtors = [...balances].filter(([, v]) => v < 0).map(([id, v]) => ({ id, v: -v }))
+  const creditors = [...balances].filter(([, v]) => v > 0).map(([id, v]) => ({ id, v }))
+  debtors.sort((a, b) => b.v - a.v)
+  creditors.sort((a, b) => b.v - a.v)
+  const out: { from: string; to: string; amount_minor: number }[] = []
+  let i = 0
+  let j = 0
+  while (i < debtors.length && j < creditors.length) {
+    const amount = Math.min(debtors[i].v, creditors[j].v)
+    if (amount > 0) out.push({ from: debtors[i].id, to: creditors[j].id, amount_minor: amount })
+    debtors[i].v -= amount
+    creditors[j].v -= amount
+    if (debtors[i].v === 0) i++
+    if (creditors[j].v === 0) j++
+  }
+  return out
+}

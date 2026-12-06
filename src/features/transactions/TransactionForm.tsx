@@ -13,6 +13,7 @@ import { invoiceMonthFor, splitInstallments } from '@/domain/ledger'
 import { formatMoney, money, parseAmount, toInputString } from '@/domain/money'
 import type { Transaction, TransactionKind } from '@/domain/schemas'
 import { useMyGroups } from '@/features/groups/useMyGroups'
+import { useMyTrips } from '@/features/trips/useMyTrips'
 import { useFinance } from '@/features/finance/useFinance'
 import { monthLabel } from '@/lib/format'
 
@@ -37,6 +38,7 @@ export interface TransactionDefaults {
   category_id?: string | null
   date?: string
   debt_id?: string | null
+  currency?: string
   status?: 'done' | 'planned'
 }
 
@@ -52,6 +54,7 @@ export function TransactionForm({
 }) {
   const f = useFinance()
   const groups = useMyGroups()
+  const trips = useMyTrips()
   const client = useQueryClient()
   const seed = { ...defaults, ...initial }
   const [kind, setKind] = useState<TransactionKind>(seed.kind ?? 'expense')
@@ -71,7 +74,7 @@ export function TransactionForm({
   const [tripId, setTripId] = useState(seed.trip_id ?? '')
   const [groupId, setGroupId] = useState(seed.group_id ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
-  const [currencyOverride, setCurrencyOverride] = useState(initial?.currency ?? '')
+  const [currencyOverride, setCurrencyOverride] = useState(initial?.currency ?? defaults?.currency ?? '')
   const [rateText, setRateText] = useState(initial?.fx_to_brl_micros ? formatRate(initial.fx_to_brl_micros) : '')
   const [toAmount, setToAmount] = useState(initial?.to_amount_minor ? toInputString(money(initial.to_amount_minor, 'BRL')) : '')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -396,12 +399,12 @@ export function TransactionForm({
                 </Field>
               )}
             </div>
-            {f.trips.length > 0 && (
+            {trips.length > 0 && (
               <Field label="Viagem">
                 {(p) => (
                   <NativeSelect {...p} value={tripId} onChange={(e) => setTripId(e.target.value)}>
                     <option value="">Nenhuma</option>
-                    {f.trips.map((t) => (
+                    {trips.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
                       </option>

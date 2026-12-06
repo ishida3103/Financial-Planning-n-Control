@@ -55,6 +55,8 @@ export const GroupSchema = z.object({
   ...owned,
   name: z.string().trim().min(1).max(60),
   split_rule: z.enum(['income_proportional', 'custom']),
+  /** Monthly budget for shared spending (RF-36), BRL minor units; each member's part follows the split rule. */
+  monthly_budget_minor: minor.min(0).default(0),
 })
 export type Group = z.infer<typeof GroupSchema>
 

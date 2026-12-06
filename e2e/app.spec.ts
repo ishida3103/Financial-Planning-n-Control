@@ -249,9 +249,7 @@ test.describe('Navegação', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     }
     await page.goto('/grupos')
-    await expect(page.getByText('Em construção')).toBeVisible()
-    await expect(page.getByText('1 conta cadastrada')).toBeVisible()
-    await expect(page.getByText('Nenhuma conta cadastrada')).toBeHidden()
+    await expect(page.getByText('Em construção')).toBeHidden()
     await expectNoA11yViolations(page)
     done()
   })
