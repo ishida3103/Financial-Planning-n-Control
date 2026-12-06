@@ -1,14 +1,17 @@
 import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight, ChevronRight as Go, Info, Plus } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useUi } from '@/app/ui-state'
 import { CategoryIcon } from '@/components/category-icon'
 import { Button } from '@/components/ui/button'
 import { useCollection } from '@/data/hooks'
+import { useEntryDialog } from '@/features/transactions/TransactionDialog'
+import { format, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 import { brl, monthLabel, shortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { EXAMPLE } from './example-data'
 import { ProjectionChart } from './ProjectionChart'
+import { useDashboard, type DashboardModel } from './useDashboard'
 
 function Panel({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -63,9 +66,9 @@ function Kpi({
   )
 }
 
-function BudgetRow({ row }: { row: (typeof EXAMPLE.budget)[number] }) {
-  const over = row.spent - row.planned
-  const pct = Math.min(100, Math.round((row.spent / row.planned) * 100))
+function BudgetRow({ row }: { row: DashboardModel['budget'][number] }) {
+  const over = row.planned > 0 ? row.spent - row.planned : 0
+  const pct = row.planned > 0 ? Math.min(100, Math.round((row.spent / row.planned) * 100)) : 100
   return (
     <li>
       <Link
@@ -89,7 +92,7 @@ function BudgetRow({ row }: { row: (typeof EXAMPLE.budget)[number] }) {
           />
         </span>
         <span className="tabular text-right text-sm">
-          {brl(row.spent)} <span className="text-muted-foreground">de {brl(row.planned)}</span>
+          {brl(row.spent)} <span className="text-muted-foreground">{row.planned > 0 ? `de ${brl(row.planned)}` : 'sem planejado'}</span>
           {over > 0 && <span className="block text-xs font-medium text-negative">{brl(over)} acima do planejado</span>}
         </span>
       </Link>
@@ -115,8 +118,9 @@ export function DashboardPage() {
   const month = useUi((s) => s.month)
   const shiftMonth = useUi((s) => s.shiftMonth)
   const { data: accounts = [] } = useCollection('accounts')
-  const [entryNote, setEntryNote] = useState(false)
-  const spentPct = Math.round((EXAMPLE.spentMinor / EXAMPLE.plannedMinor) * 100)
+  const m = useDashboard(month)
+  const openNew = useEntryDialog((s) => s.openNew)
+  const spentPct = m.plannedMinor > 0 ? Math.round((m.spentMinor / m.plannedMinor) * 100) : null
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,31 +139,19 @@ export function DashboardPage() {
             </Button>
           </div>
           <ViewSwitch />
-          <Button className="w-full sm:ml-auto sm:w-auto" aria-expanded={entryNote} onClick={() => setEntryNote((v) => !v)}>
+          <Button className="w-full sm:ml-auto sm:w-auto" onClick={() => openNew()}>
             <Plus aria-hidden />
             Novo lançamento
           </Button>
         </div>
-        {entryNote && (
-          <p role="status" className="rounded-lg border bg-card px-4 py-3 text-sm sm:ml-auto sm:max-w-md">
-            Os lançamentos chegam na próxima etapa. Enquanto isso, deixe suas{' '}
-            <Link to="/contas" className="font-semibold text-primary underline">
-              contas
-            </Link>{' '}
-            e{' '}
-            <Link to="/categorias" className="font-semibold text-primary underline">
-              categorias
-            </Link>{' '}
-            prontas.
-          </p>
-        )}
       </header>
 
+      {m.isExample && (
       <div role="note" className="flex items-start gap-3 rounded-xl border border-primary/15 bg-brand-soft px-4 py-3 text-sm text-emerald-950">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <p>
-          <strong className="font-semibold">Estes números são um exemplo.</strong> O painel passa a usar os seus dados quando os
-          lançamentos chegarem.{' '}
+          <strong className="font-semibold">Estes números são um exemplo.</strong> O painel passa a usar os seus dados no primeiro
+          lançamento.{' '}
           {accounts.length > 0
             ? `Você já tem ${accounts.length} ${accounts.length === 1 ? 'conta cadastrada' : 'contas cadastradas'}.`
             : 'Enquanto isso, cadastre suas contas.'}{' '}
@@ -168,36 +160,37 @@ export function DashboardPage() {
           </Link>
         </p>
       </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Kpi
           to="/investimentos"
           label="Patrimônio líquido"
-          value={brl(EXAMPLE.netWorthMinor)}
-          trend="up"
-          foot={`${brl(EXAMPLE.netWorthDeltaMinor)} em novembro`}
+          value={brl(m.netWorthMinor)}
+          trend={m.isExample ? 'up' : undefined}
+          foot={m.netWorthFoot}
         />
-        <Kpi to="/contas" label="Saldo em contas" value={brl(EXAMPLE.accountsBalanceMinor)} foot={`${EXAMPLE.accountsCount} contas`} />
-        <Kpi to="/orcamento" label="Gasto no mês" value={brl(EXAMPLE.spentMinor)} foot={`${spentPct}% de ${brl(EXAMPLE.plannedMinor)} planejados`}>
+        <Kpi to="/contas" label="Saldo em contas" value={brl(m.accountsBalanceMinor)} foot={`${m.accountsCount} ${m.accountsCount === 1 ? 'conta' : 'contas'}`} />
+        <Kpi to="/orcamento" label="Gasto no mês" value={brl(m.spentMinor)} foot={spentPct === null ? 'sem orçamento no mês' : `${spentPct}% de ${brl(m.plannedMinor)} planejados`}>
           <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, spentPct)}%` }} />
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, spentPct ?? 0)}%` }} />
           </span>
         </Kpi>
         <Kpi
           to="/investimentos"
           label="Investido"
-          value={brl(EXAMPLE.investedMinor)}
-          trend="up"
-          foot={`${EXAMPLE.investedDeltaPct.toLocaleString('pt-BR')}% no mês`}
+          value={brl(m.investedMinor)}
+          trend={m.isExample ? 'up' : undefined}
+          foot={m.investedFoot}
         />
       </div>
       <p className="-mt-3 text-xs text-muted-foreground">
-        Patrimônio = contas + investimentos − dívidas ({brl(EXAMPLE.debtMinor)} entre fatura e financiamento).
+        Patrimônio = contas + cofrinhos + investimentos − dívidas ({m.debtNote}).
       </p>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel title="Saldo em contas · próximos 12 meses" className="xl:col-span-2">
-          <ProjectionChart data={EXAMPLE.projection} today="2026-12" />
+          <ProjectionChart data={m.projection} today={m.todayMonth} />
         </Panel>
         <Panel
           title="Últimos lançamentos"
@@ -207,8 +200,9 @@ export function DashboardPage() {
             </Link>
           }
         >
+          {m.recent.length === 0 && <p className="text-sm text-muted-foreground">Nenhum lançamento realizado ainda.</p>}
           <ul className="-mx-2 flex flex-col">
-            {EXAMPLE.recent.map((t, i) => (
+            {m.recent.map((t, i) => (
               <li key={i}>
                 <Link to="/lancamentos" className={cn('flex items-center gap-3 px-2 py-2.5', rowLink)}>
                   <CategoryIcon icon={t.icon} color={t.color} />
@@ -233,22 +227,32 @@ export function DashboardPage() {
         <Panel
           title="Planejado x real"
           className="xl:col-span-2"
-          action={<span className="text-sm text-muted-foreground">{spentPct}% do orçamento usado</span>}
+          action={
+            spentPct === null ? (
+              <Link to="/orcamento" className="text-sm font-medium text-primary hover:underline">
+                Planejar o mês
+              </Link>
+            ) : (
+              <span className="text-sm text-muted-foreground">{spentPct}% do orçamento usado</span>
+            )
+          }
         >
+          {m.budget.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gasto nem orçamento neste mês.</p>}
           <ul className="-mx-2 flex flex-col">
-            {EXAMPLE.budget.map((row) => (
+            {m.budget.map((row) => (
               <BudgetRow key={row.name} row={row} />
             ))}
           </ul>
         </Panel>
         <Panel title="A pagar">
+          {m.dues.length === 0 && <p className="text-sm text-muted-foreground">Nada previsto até o fim do mês.</p>}
           <ul className="-mx-2 flex flex-col">
-            {EXAMPLE.dues.map((d) => (
-              <li key={d.name}>
+            {m.dues.map((d) => (
+              <li key={`${d.date}-${d.name}`}>
                 <Link to={d.to} className={cn('flex items-center gap-3 px-2 py-2.5', rowLink)}>
                   <span className="grid w-10 shrink-0 place-items-center rounded-lg bg-muted py-1 text-center leading-tight">
                     <span className="tabular text-sm font-semibold">{d.date.slice(8)}</span>
-                    <span className="text-[11px] text-muted-foreground">dez</span>
+                    <span className="text-[11px] text-muted-foreground">{format(parseISO(d.date), 'MMM', { locale: ptBR })}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{d.name}</span>
@@ -261,7 +265,7 @@ export function DashboardPage() {
           </ul>
           <p className="tabular mt-3 flex justify-between border-t pt-3 text-sm">
             <span className="text-muted-foreground">Total até o fim do mês</span>
-            <span className="font-semibold">{brl(EXAMPLE.dues.reduce((s, d) => s + d.amount, 0))}</span>
+            <span className="font-semibold">{brl(m.dues.reduce((s, d) => s + d.amount, 0))}</span>
           </p>
         </Panel>
       </div>
@@ -274,9 +278,17 @@ export function DashboardPage() {
           </Link>
         }
       >
+        {m.goals.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            Nenhuma meta ainda.{' '}
+            <Link to="/metas" className="font-medium text-primary underline">
+              Criar um cofrinho
+            </Link>
+          </p>
+        )}
         <ul className="-mx-2 grid grid-cols-1 gap-2 md:grid-cols-3">
-          {EXAMPLE.goals.map((g) => {
-            const pct = Math.round((g.saved / g.target) * 100)
+          {m.goals.map((g) => {
+            const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0
             return (
               <li key={g.name}>
                 <Link to="/metas" className={cn('block px-2 py-2', rowLink)}>

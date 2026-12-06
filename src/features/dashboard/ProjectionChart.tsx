@@ -17,6 +17,18 @@ export function niceTicks(max: number, steps = 4): number[] {
   return Array.from({ length: n + 1 }, (_, i) => i * step)
 }
 
+/** Clean ticks for any range; includes zero, so a negative balance shows below the baseline. */
+export function niceRange(min: number, max: number, steps = 4): number[] {
+  if (min >= 0) return niceTicks(max, steps)
+  const hi = Math.max(0, max)
+  const raw = (hi - min) / steps
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!
+  const lo = Math.floor(min / step) * step
+  const n = Math.ceil((hi - lo) / step)
+  return Array.from({ length: n + 1 }, (_, i) => lo + i * step)
+}
+
 const SERIES = '#047857'
 
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: { dataKey: string; value: number }[]; label?: string }) {
@@ -36,7 +48,8 @@ function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: 
 export function ProjectionChart({ data, today }: { data: Point[]; today: string }) {
   const [asTable, setAsTable] = useState(false)
   const todayValue = data.find((p) => p.month === today)?.actual
-  const yTicks = niceTicks(Math.max(...data.map((p) => Math.max(p.actual ?? 0, p.projected ?? 0))))
+  const values = data.flatMap((p) => [p.actual, p.projected].filter((v): v is number => v !== undefined))
+  const yTicks = niceRange(Math.min(0, ...values), Math.max(...values))
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
@@ -102,9 +115,10 @@ export function ProjectionChart({ data, today }: { data: Point[]; today: string 
                 axisLine={false}
                 width={72}
                 tick={{ fill: '#4b5563', fontSize: 12 }}
-                domain={[0, yTicks[yTicks.length - 1]]}
+                domain={[yTicks[0], yTicks[yTicks.length - 1]]}
                 ticks={yTicks}
               />
+              {yTicks[0] < 0 && <ReferenceLine y={0} stroke="#9ca3af" />}
               <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }} />
               <ReferenceLine
                 x={today}

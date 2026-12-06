@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  BarChart3,
   CreditCard,
   Gift,
   Landmark,
@@ -42,6 +43,7 @@ export const NAV_GROUPS: { title: string | null; items: NavItem[] }[] = [
     items: [
       { to: '/orcamento', label: 'Orçamento', icon: Target, phase: 2, feature: 'F-03' },
       { to: '/desejos', label: 'Desejos e cenários', icon: Gift, phase: 2, feature: 'F-04 · F-06' },
+      { to: '/relatorios', label: 'Relatórios', icon: BarChart3, phase: 2, feature: 'F-03' },
     ],
   },
   {

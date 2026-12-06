@@ -12,6 +12,9 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { WelcomePage } from '@/features/profiles/WelcomePage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { CardsPage } from '@/features/cards/CardsPage'
+import { BudgetPage } from '@/features/budget/BudgetPage'
+import { ReportsPage } from '@/features/reports/ReportsPage'
+import { WishesPage } from '@/features/wishes/WishesPage'
 import { RecurrencesPage } from '@/features/recurrences/RecurrencesPage'
 import { ImportPage } from '@/features/transactions/ImportPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
@@ -25,6 +28,9 @@ const READY: Record<string, React.ReactNode> = {
   '/cartoes': <CardsPage />,
   '/recorrencias': <RecurrencesPage />,
   '/categorias': <CategoriesPage />,
+  '/orcamento': <BudgetPage />,
+  '/desejos': <WishesPage />,
+  '/relatorios': <ReportsPage />,
   '/configuracoes': <SettingsPage />,
 }
 

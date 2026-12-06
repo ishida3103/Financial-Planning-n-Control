@@ -51,10 +51,9 @@ test.describe('Painel', () => {
     await expect(page.getByRole('table')).toContainText('Previsto')
     await page.getByRole('button', { name: 'Ver gráfico' }).click()
 
-    await page.getByRole('button', { name: 'Novo lançamento' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Os lançamentos chegam na próxima etapa' })).toBeVisible()
-
     await expectNoA11yViolations(page)
+    await page.getByRole('button', { name: 'Novo lançamento' }).click()
+    await expect(page.getByRole('dialog', { name: 'Novo lançamento' })).toBeVisible()
     done()
   })
 
@@ -249,7 +248,7 @@ test.describe('Navegação', () => {
       await nav.getByRole('link', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     }
-    await page.goto('/orcamento')
+    await page.goto('/investimentos')
     await expect(page.getByText('Em construção')).toBeVisible()
     await expect(page.getByText('1 conta cadastrada')).toBeVisible()
     await expect(page.getByText('Nenhuma conta cadastrada')).toBeHidden()
