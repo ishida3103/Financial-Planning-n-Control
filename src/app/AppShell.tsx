@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils'
 import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { StorageWarning } from './StorageWarning'
+import { useRecurrenceSync } from '@/features/finance/useRecurrenceSync'
+import { TransactionDialog } from '@/features/transactions/TransactionDialog'
 
 function NavEntry({ item }: { item: NavItem }) {
   const Icon = item.icon
@@ -24,6 +26,7 @@ function NavEntry({ item }: { item: NavItem }) {
 }
 
 export function AppShell() {
+  useRecurrenceSync()
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[232px_1fr]">
       <a
@@ -62,6 +65,7 @@ export function AppShell() {
         <StorageWarning />
         <main id="conteudo" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <Outlet />
+          <TransactionDialog />
         </main>
       </div>
     </div>

@@ -98,7 +98,7 @@ test.describe('Contas', () => {
     await createAccount(page, { name: 'Conta EUA', type: 'Conta corrente', currency: 'USD', balance: '1.000,00' })
     await expect(page.getByText('Total em reais')).toContainText('R$ 4.062,55')
     await expect(page.getByText('1 em outra moeda')).toBeVisible()
-    await expect(page.getByText('US$ 1.000,00')).toBeVisible()
+    await expect(page.getByText('US$ 1.000,00', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Editar Inter corrente' }).click()
     await expect(page.getByRole('dialog').getByLabel('Saldo inicial')).toHaveValue('4312,55')
@@ -193,7 +193,7 @@ test.describe('Perfis e isolamento', () => {
     await page.goto('/configuracoes')
     await page.getByRole('button', { name: /Renda mensal R\$ 12.000,00/ }).click()
     await page.getByLabel('Renda mensal de Lucas').fill('13.500,00')
-    await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await page.locator('#perfis').getByRole('button', { name: 'Salvar', exact: true }).click()
     await expect(page.getByRole('button', { name: /Renda mensal R\$ 13.500,00/ })).toBeVisible()
     await expectNoA11yViolations(page)
     done()
@@ -249,7 +249,7 @@ test.describe('Navegação', () => {
       await nav.getByRole('link', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     }
-    await page.goto('/lancamentos')
+    await page.goto('/orcamento')
     await expect(page.getByText('Em construção')).toBeVisible()
     await expect(page.getByText('1 conta cadastrada')).toBeVisible()
     await expect(page.getByText('Nenhuma conta cadastrada')).toBeHidden()

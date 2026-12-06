@@ -8,15 +8,21 @@ export interface RowBase {
   updated_at: string
 }
 
-export type CreateInput<T> = Omit<T, 'id' | 'created_at' | 'updated_at' | 'owner_id'>
+type Managed = 'id' | 'created_at' | 'updated_at' | 'owner_id'
+export type CreateInput<T> = Omit<T, Managed>
 export type UpdateInput<T> = Partial<CreateInput<T>>
 
-export interface Repository<T extends RowBase> {
+/** `I` is the create payload: the schema input type, where defaulted fields are optional. */
+export interface Repository<T extends RowBase, I = CreateInput<T>> {
   list(): Promise<T[]>
   get(id: string): Promise<T | undefined>
-  create(input: CreateInput<T>): Promise<T>
-  update(id: string, patch: UpdateInput<T>): Promise<T>
+  create(input: I): Promise<T>
+  createMany(inputs: readonly I[]): Promise<T[]>
+  update(id: string, patch: Partial<I>): Promise<T>
   remove(id: string): Promise<void>
+  removeMany(ids: readonly string[]): Promise<void>
+  /** Unscoped read across all profiles: only for group views (in v1, RLS decides what comes back). */
+  listAllProfiles(): Promise<T[]>
 }
 
 export class NotFoundError extends Error {

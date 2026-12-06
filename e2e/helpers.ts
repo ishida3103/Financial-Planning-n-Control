@@ -21,7 +21,7 @@ export async function startWithProfile(page: Page, name = 'Lucas', income = '12.
 
 export async function createAccount(
   page: Page,
-  a: { name: string; type?: string; bank?: string; currency?: string; balance: string },
+  a: { name: string; type?: string; bank?: string; currency?: string; balance: string; date?: string },
 ) {
   await page.goto('/contas')
   const first = page.getByRole('button', { name: 'Cadastrar a primeira conta' })
@@ -33,6 +33,7 @@ export async function createAccount(
   if (a.bank) await dialog.getByLabel('Instituição').selectOption(a.bank)
   if (a.currency) await dialog.getByLabel('Moeda').selectOption(a.currency)
   await dialog.getByLabel('Saldo inicial').fill(a.balance)
+  if (a.date) await dialog.getByLabel('Saldo em').fill(a.date)
   await dialog.getByRole('button', { name: 'Criar conta' }).click()
   await expect(dialog).toBeHidden()
 }

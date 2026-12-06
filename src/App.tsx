@@ -11,12 +11,19 @@ import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { WelcomePage } from '@/features/profiles/WelcomePage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
+import { CardsPage } from '@/features/cards/CardsPage'
+import { RecurrencesPage } from '@/features/recurrences/RecurrencesPage'
+import { ImportPage } from '@/features/transactions/ImportPage'
+import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
 
 const READY: Record<string, React.ReactNode> = {
   '/': <DashboardPage />,
+  '/lancamentos': <TransactionsPage />,
   '/contas': <AccountsPage />,
+  '/cartoes': <CardsPage />,
+  '/recorrencias': <RecurrencesPage />,
   '/categorias': <CategoriesPage />,
   '/configuracoes': <SettingsPage />,
 }
@@ -25,11 +32,14 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <AppShell />,
-    children: ALL_NAV_ITEMS.map((item) => ({
-      index: item.to === '/',
-      path: item.to === '/' ? undefined : item.to.slice(1),
-      element: READY[item.to] ?? <ComingSoonPage item={item} />,
-    })),
+    children: [
+      ...ALL_NAV_ITEMS.map((item) => ({
+        index: item.to === '/',
+        path: item.to === '/' ? undefined : item.to.slice(1),
+        element: READY[item.to] ?? <ComingSoonPage item={item} />,
+      })),
+      { path: 'lancamentos/importar', element: <ImportPage /> },
+    ],
   },
   { path: '*', element: <AppShell /> },
 ])

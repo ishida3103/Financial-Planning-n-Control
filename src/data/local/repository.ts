@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { NotFoundError, type CreateInput, type Repository, type RowBase, type UpdateInput } from '../contracts'
+import { NotFoundError, type Repository, type RowBase } from '../contracts'
 import { CorruptCollectionError, type LocalStore } from './storage'
 
 interface Options<S extends z.ZodType<RowBase>> {
@@ -15,8 +15,12 @@ interface Options<S extends z.ZodType<RowBase>> {
   newId?: () => string
 }
 
-export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Options<S>): Repository<z.infer<S>> {
+type Managed = 'id' | 'created_at' | 'updated_at' | 'owner_id'
+export type InputOf<S extends z.ZodType> = Omit<z.input<S>, Managed>
+
+export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Options<S>): Repository<z.infer<S>, InputOf<S>> {
   type T = z.infer<S>
+  type I = InputOf<S>
   const { store, collection, schema, scope } = opts
   const now = opts.now ?? (() => new Date().toISOString())
   const newId = opts.newId ?? (() => crypto.randomUUID())
@@ -58,26 +62,44 @@ export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Option
     async get(id) {
       return visible(readAll()).find((r) => r.id === id)
     },
-    async create(input: CreateInput<T>) {
-      const owner = currentOwner()
-      const stamp = now()
-      const row = schema.parse({
-        ...input,
-        id: newId(),
-        ...(owner ? { owner_id: owner } : {}),
-        created_at: stamp,
-        updated_at: stamp,
-      }) as T
-      store.write(collection, [...readAll(), row])
+    async create(input: I) {
+      const [row] = await this.createMany([input])
       return row
     },
-    async update(id, patch: UpdateInput<T>) {
+    async createMany(inputs: readonly I[]) {
+      const owner = currentOwner()
+      const stamp = now()
+      const rows = inputs.map(
+        (input) =>
+          schema.parse({
+            ...(input as object),
+            id: newId(),
+            ...(owner ? { owner_id: owner } : {}),
+            created_at: stamp,
+            updated_at: stamp,
+          }) as T,
+      )
+      store.write(collection, [...readAll(), ...rows])
+      return rows
+    },
+    async removeMany(ids: readonly string[]) {
+      const owner = currentOwner()
+      const drop = new Set(ids)
+      store.write(
+        collection,
+        readAll().filter((r) => !(drop.has(r.id) && (!owner || (r as { owner_id?: string }).owner_id === owner))),
+      )
+    },
+    async listAllProfiles() {
+      return readAll()
+    },
+    async update(id, patch: Partial<I>) {
       const rows = readAll()
       const index = findOwnIndex(rows, id)
       const current = rows[index]
       const next = schema.parse({
         ...current,
-        ...patch,
+        ...(patch as object),
         id: current.id,
         created_at: current.created_at,
         updated_at: now(),

@@ -22,6 +22,7 @@ import { useCollection, useCollectionMutations } from '@/data/hooks'
 import { useSession } from '@/data/session'
 import { formatMoney, money, parseAmount, toInputString } from '@/domain/money'
 import { createProfile } from '@/features/profiles/createProfile'
+import { FxSection, IndexesSection } from './MarketSections'
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
@@ -261,6 +262,8 @@ export function SettingsPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
       <div>
         <ProfilesSection />
+        <FxSection Section={Section} />
+        <IndexesSection Section={Section} />
         <BackupSection />
       </div>
     </div>

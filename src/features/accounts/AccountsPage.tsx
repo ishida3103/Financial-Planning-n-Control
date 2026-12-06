@@ -20,6 +20,13 @@ import { formatMoney, money, parseAmount, toInputString } from '@/domain/money'
 import type { Account, AccountType } from '@/domain/schemas'
 import { todayIso } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useQueryClient } from '@tanstack/react-query'
+import { repositories } from '@/data'
+import { useFinance } from '@/features/finance/useFinance'
+import { useMyGroups } from '@/features/groups/useMyGroups'
+import { useEntryDialog } from '@/features/transactions/TransactionDialog'
+
+const isVoucher = (t: AccountType) => t === 'meal_voucher' || t === 'food_voucher'
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   checking: 'Conta corrente',
@@ -46,6 +53,11 @@ const emptyDraft = (): Draft => ({ name: '', type: 'checking', institution: '', 
 
 function AccountForm({ initial, onDone }: { initial?: Account; onDone: () => void }) {
   const { create, update } = useCollectionMutations('accounts')
+  const recurrences = useCollectionMutations('recurrences')
+  const groups = useMyGroups()
+  const [shared, setShared] = useState<string[]>(initial?.shared_group_ids ?? [])
+  const [recharge, setRecharge] = useState('')
+  const [rechargeDay, setRechargeDay] = useState(1)
   const [draft, setDraft] = useState<Draft>(() =>
     initial
       ? {
@@ -78,10 +90,30 @@ function AccountForm({ initial, onDone }: { initial?: Account; onDone: () => voi
       opening_balance_minor: parsed.amountMinor,
       opening_date: draft.date,
       archived: initial?.archived ?? false,
+      shared_group_ids: shared,
+    }
+    const rechargeAmount = recharge.trim() ? parseAmount(recharge, draft.currency) : null
+    if (recharge.trim() && (!rechargeAmount || rechargeAmount.amountMinor <= 0)) {
+      setErrors({ ...next, balance: undefined })
+      return toast.error('Valor da recarga inválido. Use algo como 800,00.')
     }
     try {
       if (initial) await update.mutateAsync({ id: initial.id, patch: input })
-      else await create.mutateAsync(input)
+      else {
+        const created = await create.mutateAsync(input)
+        if (rechargeAmount && isVoucher(draft.type)) {
+          const month = todayIso().slice(0, 7)
+          await recurrences.create.mutateAsync({
+            kind: 'income',
+            description: `Recarga ${draft.type === 'meal_voucher' ? 'VR' : 'VA'}`,
+            amount_minor: rechargeAmount.amountMinor,
+            currency: draft.currency,
+            account_id: created.id,
+            frequency: 'monthly',
+            start_date: `${month}-${String(rechargeDay).padStart(2, '0')}`,
+          })
+        }
+      }
       toast.success(initial ? 'Conta atualizada.' : 'Conta criada.')
       onDone()
     } catch (err) {
@@ -134,6 +166,40 @@ function AccountForm({ initial, onDone }: { initial?: Account; onDone: () => voi
       <Field label="Saldo em" error={errors.date}>
         {(p) => <Input {...p} type="date" value={draft.date} onChange={(e) => set('date', e.target.value)} />}
       </Field>
+      {!initial && isVoucher(draft.type) && (
+        <div className="grid grid-cols-[1fr_7rem] gap-3">
+          <Field label="Recarga mensal (opcional)" hint="Cria uma recorrência de ganho nesta conta.">
+            {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={recharge} onChange={(e) => setRecharge(e.target.value)} placeholder="0,00" />}
+          </Field>
+          <Field label="Dia">
+            {(p) => (
+              <NativeSelect {...p} value={rechargeDay} onChange={(e) => setRechargeDay(Number(e.target.value))}>
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        </div>
+      )}
+      {groups.length > 0 && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Compartilhar com grupos</legend>
+          <div className="flex flex-col gap-1.5">
+            {groups.map((g) => (
+              <label key={g.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--primary)]"
+                  checked={shared.includes(g.id)}
+                  onChange={(e) => setShared((s) => (e.target.checked ? [...s, g.id] : s.filter((x) => x !== g.id)))}
+                />
+                {g.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancelar
@@ -147,13 +213,17 @@ function AccountForm({ initial, onDone }: { initial?: Account; onDone: () => voi
 }
 
 export function AccountsPage() {
+  const f = useFinance()
+  const openNew = useEntryDialog((s) => s.openNew)
   const { data: accounts = [], isLoading } = useCollection('accounts')
   const { update, remove } = useCollectionMutations('accounts')
   const [editing, setEditing] = useState<Account | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const client = useQueryClient()
+  const deletingUsage = deleting ? f.transactions.filter((t) => t.account_id === deleting.id || t.to_account_id === deleting.id).length : 0
   const active = accounts.filter((a) => !a.archived)
   const archived = accounts.filter((a) => a.archived)
-  const totalBrl = active.filter((a) => a.currency === 'BRL').reduce((s, a) => s + a.opening_balance_minor, 0)
+  const totalBrl = active.filter((a) => a.currency === 'BRL').reduce((s, a) => s + f.balanceOf(a), 0)
   const foreign = active.filter((a) => a.currency !== 'BRL').length
 
   function Row({ a }: { a: Account }) {
@@ -166,13 +236,16 @@ export function AccountsPage() {
           <span className={cn('block truncate font-medium', a.archived && 'text-muted-foreground')}>{a.name}</span>
           <span className="block text-sm text-muted-foreground">
             {ACCOUNT_TYPE_LABEL[a.type]}
-            {a.institution ? ` · ${a.institution}` : ''} · saldo em {a.opening_date.split('-').reverse().join('/')}
+            {a.institution ? ` · ${a.institution}` : ''} · saldo inicial {formatMoney(money(a.opening_balance_minor, a.currency))} em {a.opening_date.split('-').reverse().join('/')}
           </span>
         </span>
-        <span className={cn('tabular font-medium', a.opening_balance_minor < 0 && 'text-negative')}>
-          {formatMoney(money(a.opening_balance_minor, a.currency))}
+        <span className={cn('tabular font-medium', f.balanceOf(a) < 0 && 'text-negative')}>
+          {formatMoney(money(f.balanceOf(a), a.currency))}
         </span>
         <span className="flex gap-1">
+          <Button variant="ghost" size="icon" aria-label={`Lançar em ${a.name}`} onClick={() => openNew({ account_id: a.id })}>
+            <Plus />
+          </Button>
           <Button variant="ghost" size="icon" aria-label={`Editar ${a.name}`} onClick={() => setEditing(a)}>
             <Pencil />
           </Button>
@@ -256,7 +329,9 @@ export function AccountsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {deleting?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              A conta some de todas as telas. Se só parou de usar, arquive: o histórico continua nos relatórios.
+              {deletingUsage > 0
+                ? `Esta conta tem ${deletingUsage} lançamentos. Excluir apaga a conta e todos eles; para parar de usar e manter o histórico, arquive.`
+                : 'A conta some de todas as telas. Se só parou de usar, arquive: o histórico continua nos relatórios.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -264,7 +339,13 @@ export function AccountsPage() {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                if (deleting) remove.mutate(deleting.id, { onSuccess: () => toast.success('Conta excluída.') })
+                if (deleting) {
+                  const linked = f.transactions.filter((t) => t.account_id === deleting.id || t.to_account_id === deleting.id).map((t) => t.id)
+                  void repositories.transactions.removeMany(linked).then(() => {
+                    void client.invalidateQueries({ queryKey: ['transactions'] })
+                    remove.mutate(deleting.id, { onSuccess: () => toast.success('Conta excluída.') })
+                  })
+                }
                 setDeleting(null)
               }}
             >

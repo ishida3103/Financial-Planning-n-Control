@@ -10,6 +10,9 @@ import { Input } from '@/components/ui/input'
 import { useCollection, useCollectionMutations } from '@/data/hooks'
 import type { Category, CategoryKind } from '@/domain/schemas'
 import { cn } from '@/lib/utils'
+import { useQueryClient } from '@tanstack/react-query'
+import { repositories } from '@/data'
+import { useFinance } from '@/features/finance/useFinance'
 
 const KIND_LABEL: Record<CategoryKind, string> = { expense: 'Gastos', income: 'Ganhos' }
 
@@ -104,6 +107,26 @@ export function CategoriesPage() {
   const { remove } = useCollectionMutations('categories')
   const [kind, setKind] = useState<CategoryKind>('expense')
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
+  const [moving, setMoving] = useState<Category | null>(null)
+  const [destination, setDestination] = useState('')
+  const f = useFinance()
+  const client = useQueryClient()
+  const usage = (id: string) =>
+    f.transactions.filter((t) => t.category_id === id).length + f.recurrences.filter((r) => r.category_id === id).length
+
+  async function moveAndDelete() {
+    if (!moving || !destination) return
+    const txs = f.transactions.filter((t) => t.category_id === moving.id)
+    for (const t of txs) await repositories.transactions.update(t.id, { category_id: destination })
+    for (const r of f.recurrences.filter((x) => x.category_id === moving.id)) await repositories.recurrences.update(r.id, { category_id: destination })
+    const budgets = await repositories.budgets.list()
+    await repositories.budgets.removeMany(budgets.filter((b) => b.category_id === moving.id).map((b) => b.id))
+    await repositories.categories.remove(moving.id)
+    await client.invalidateQueries()
+    toast.success(`${moving.name} excluída; ${txs.length} lançamentos movidos.`)
+    setMoving(null)
+    setDestination('')
+  }
   const ofKind = categories.filter((c) => c.kind === kind)
   const roots = ofKind.filter((c) => !c.parent_id).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
   const children = (id: string) => ofKind.filter((c) => c.parent_id === id)
@@ -123,7 +146,7 @@ export function CategoriesPage() {
           aria-label={`Excluir ${c.name}`}
           disabled={hasChildren}
           title={hasChildren ? 'Exclua ou mova as subcategorias antes' : undefined}
-          onClick={() => remove.mutate(c.id, { onSuccess: () => toast.success(`${c.name} excluída.`) })}
+          onClick={() => (usage(c.id) > 0 ? setMoving(c) : remove.mutate(c.id, { onSuccess: () => toast.success(`${c.name} excluída.`) }))}
         >
           <Trash2 />
         </Button>
@@ -184,6 +207,39 @@ export function CategoriesPage() {
         </ul>
         </div>
       )}
+
+      <Dialog open={moving !== null} onOpenChange={(open) => !open && setMoving(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir {moving?.name}?</DialogTitle>
+            <DialogDescription>
+              {moving && usage(moving.id)} lançamentos e recorrências usam esta categoria. Escolha para onde eles vão antes de excluir.
+            </DialogDescription>
+          </DialogHeader>
+          <Field label="Mover para">
+            {(p) => (
+              <NativeSelect {...p} value={destination} onChange={(e) => setDestination(e.target.value)}>
+                <option value="">Escolha</option>
+                {categories
+                  .filter((c) => c.kind === moving?.kind && c.id !== moving?.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMoving(null)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" disabled={!destination} onClick={moveAndDelete}>
+              Mover e excluir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="sm:max-w-md">
