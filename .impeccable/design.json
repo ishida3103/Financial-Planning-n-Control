@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T19:46:34.185Z",
+  "title": "Design System: Trilha",
+  "extensions": {
+    "colorMeta": {
+      "brand-green": {
+        "role": "primary",
+        "displayName": "Ledger Green",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#34d399",
+          "#a7f3d0",
+          "#ecfdf5"
+        ]
+      },
+      "brand-soft": {
+        "role": "primary",
+        "displayName": "Mint Wash",
+        "canonical": "#ecfdf5",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#34d399",
+          "#a7f3d0",
+          "#ecfdf5"
+        ]
+      },
+      "on-brand": {
+        "role": "neutral",
+        "displayName": "On Brand White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111827",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#4b5563",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#f9fafb",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "subtle-fill": {
+        "role": "neutral",
+        "displayName": "Subtle Fill",
+        "canonical": "#f3f4f6",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e5e7eb",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "input-stroke": {
+        "role": "neutral",
+        "displayName": "Input Stroke",
+        "canonical": "#d1d5db",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "positive": {
+        "role": "semantic",
+        "displayName": "Positive",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#022c22",
+          "#064e3b",
+          "#065f46",
+          "#047857",
+          "#059669",
+          "#34d399",
+          "#a7f3d0",
+          "#ecfdf5"
+        ]
+      },
+      "negative": {
+        "role": "semantic",
+        "displayName": "Overspend Red",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fef2f2"
+        ]
+      },
+      "overspend-hatch-light": {
+        "role": "semantic",
+        "displayName": "Hatch Light",
+        "canonical": "#fca5a5",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#f87171",
+          "#fca5a5",
+          "#fef2f2"
+        ]
+      },
+      "chart-gridline": {
+        "role": "neutral",
+        "displayName": "Chart Gridline",
+        "canonical": "#eef0f3",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "chart-reference": {
+        "role": "neutral",
+        "displayName": "Chart Reference",
+        "canonical": "#9ca3af",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      },
+      "cat-1-azul": {
+        "role": "categorical",
+        "displayName": "Azul",
+        "canonical": "#257de0",
+        "tonalRamp": [
+          "#0b2643",
+          "#133f70",
+          "#1a589d",
+          "#216ec5",
+          "#5c9ee8",
+          "#92bef0",
+          "#c9dff7",
+          "#eef5fd"
+        ]
+      },
+      "cat-2-laranja": {
+        "role": "categorical",
+        "displayName": "Laranja",
+        "canonical": "#f47230",
+        "tonalRamp": [
+          "#49220e",
+          "#7a3918",
+          "#ab5022",
+          "#d7642a",
+          "#f79564",
+          "#fab998",
+          "#fcdccb",
+          "#fef4ee"
+        ]
+      },
+      "cat-3-agua": {
+        "role": "categorical",
+        "displayName": "Água",
+        "canonical": "#00b894",
+        "tonalRamp": [
+          "#00372c",
+          "#005c4a",
+          "#008168",
+          "#00a282",
+          "#40caaf",
+          "#80dcca",
+          "#bfede4",
+          "#ebf9f6"
+        ]
+      },
+      "cat-4-amarelo": {
+        "role": "categorical",
+        "displayName": "Amarelo",
+        "canonical": "#f2a600",
+        "tonalRamp": [
+          "#493200",
+          "#795300",
+          "#a97400",
+          "#d59200",
+          "#f5bc40",
+          "#f9d380",
+          "#fce9bf",
+          "#fef8eb"
+        ]
+      },
+      "cat-5-rosa": {
+        "role": "categorical",
+        "displayName": "Rosa",
+        "canonical": "#ee7fac",
+        "tonalRamp": [
+          "#472634",
+          "#774056",
+          "#a75978",
+          "#d17097",
+          "#f29fc1",
+          "#f7bfd6",
+          "#fbdfea",
+          "#fef5f8"
+        ]
+      },
+      "cat-6-violeta": {
+        "role": "categorical",
+        "displayName": "Violeta",
+        "canonical": "#6a4ce2",
+        "tonalRamp": [
+          "#201744",
+          "#352671",
+          "#4a359e",
+          "#5d43c7",
+          "#8f79e9",
+          "#b5a6f1",
+          "#dad2f8",
+          "#f3f1fd"
+        ]
+      },
+      "cat-7-caramelo": {
+        "role": "categorical",
+        "displayName": "Caramelo",
+        "canonical": "#a1662f",
+        "tonalRamp": [
+          "#301f0e",
+          "#513318",
+          "#714721",
+          "#8e5a29",
+          "#b98c63",
+          "#d0b397",
+          "#e8d9cb",
+          "#f7f3ee"
+        ]
+      },
+      "cat-other": {
+        "role": "categorical",
+        "displayName": "Cinza (outros)",
+        "canonical": "#6b7280",
+        "tonalRamp": [
+          "#030712",
+          "#111827",
+          "#374151",
+          "#4b5563",
+          "#6b7280",
+          "#d1d5db",
+          "#e5e7eb",
+          "#f9fafb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Welcome-screen headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One page title per screen."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "KPI values; tabular numerals; 1.25rem below 640px."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and panel titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, descriptions, form text."
+      },
+      "body-strong": {
+        "displayName": "Body Strong",
+        "purpose": "Row primary text, button labels, list amounts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta lines, nav group labels, footnotes; sentence case."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Tooltips, dropdown and select popups only."
+      },
+      {
+        "name": "dialog-ring",
+        "value": "0 0 0 1px rgb(17 24 39 / 0.1)",
+        "purpose": "Dialog edge over a 10% black scrim."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px rgb(4 120 87 / 0.5)",
+        "purpose": "Focus on buttons and inputs, with a green border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color-fade",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover color and border transitions."
+      },
+      {
+        "name": "popover-in",
+        "value": "100ms fade + zoom from 95%",
+        "purpose": "Dialogs, selects and dropdowns."
+      },
+      {
+        "name": "chart",
+        "value": "none",
+        "purpose": "Charts never animate (Operate mode)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Sidebar appears; mobile top bar hides."
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "KPI 4-up and 2/3 + 1/3 dashboard rows."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "One per view, right end of the page header.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Novo lançamento</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 12px;border:1px solid transparent;border-radius:10px;background:var(--primary,#047857);color:var(--primary-foreground,#fff);font:500 14px/1 'Inter Variable',ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:all .15s} .ds-btn-primary:hover{background:color-mix(in srgb,var(--primary,#047857) 80%,transparent)} .ds-btn-primary:focus-visible{outline:none;border-color:var(--ring,#047857);box-shadow:0 0 0 3px rgb(4 120 87 / .5)} .ds-btn-primary:active{transform:translateY(1px)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action, e.g. Cancelar in dialog footers.",
+      "html": "<button class=\"ds-btn-outline\">Cancelar</button>",
+      "css": ".ds-btn-outline{height:36px;padding:0 14px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--background,#fff);color:var(--foreground,#111827);font:500 14px/1 'Inter Variable',ui-sans-serif,system-ui,sans-serif;cursor:pointer;transition:all .15s} .ds-btn-outline:hover{background:var(--muted,#f3f4f6)} .ds-btn-outline:focus-visible{outline:none;border-color:var(--ring,#047857);box-shadow:0 0 0 3px rgb(4 120 87 / .5)}"
+    },
+    {
+      "name": "Ghost Icon Button",
+      "kind": "button",
+      "refersTo": "button-ghost-icon",
+      "description": "Row actions and the month stepper; always aria-labelled.",
+      "html": "<button class=\"ds-btn-ghost-icon\" aria-label=\"Editar Nubank\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg></button>",
+      "css": ".ds-btn-ghost-icon{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--foreground,#111827);cursor:pointer;transition:all .15s} .ds-btn-ghost-icon:hover{background:var(--muted,#f3f4f6)} .ds-btn-ghost-icon:focus-visible{outline:none;border-color:var(--ring,#047857);box-shadow:0 0 0 3px rgb(4 120 87 / .5)}"
+    },
+    {
+      "name": "Money Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "36px field; money right-aligned and tabular; label above, hint below.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Saldo inicial</span><input class=\"ds-input ds-input-money\" inputmode=\"decimal\" value=\"2.500,00\"><span class=\"ds-field-hint\">Negativo se a conta começa no vermelho, com sinal de menos.</span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;max-width:320px} .ds-field-label{font-size:14px;font-weight:500;color:var(--foreground,#111827)} .ds-input{height:36px;padding:4px 12px;border:1px solid var(--input,#d1d5db);border-radius:10px;background:var(--background,#fff);color:var(--foreground,#111827);font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s} .ds-input-money{text-align:right;font-variant-numeric:tabular-nums} .ds-input:focus-visible{border-color:var(--ring,#047857);box-shadow:0 0 0 3px rgb(4 120 87 / .5)} .ds-input[aria-invalid=true]{border-color:var(--negative,#b91c1c)} .ds-field-hint{font-size:14px;color:var(--muted-foreground,#4b5563)}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Grouped sidebar links; active uses Mint Wash with Ledger Green.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Principal\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\" aria-current=\"page\">Painel</a><p class=\"ds-nav-group\">Dia a dia</p><a class=\"ds-nav-item\" href=\"#\">Lançamentos</a><a class=\"ds-nav-item\" href=\"#\">Contas</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:208px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif} .ds-nav-group{margin:18px 0 0;padding:0 12px 4px;font-size:12px;font-weight:500;color:var(--muted-foreground,#4b5563)} .ds-nav-item{display:flex;align-items:center;height:36px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--muted-foreground,#4b5563);text-decoration:none;transition:background-color .15s,color .15s} .ds-nav-item:hover{background:var(--muted,#f3f4f6);color:var(--foreground,#111827)} .ds-nav-item:focus-visible{outline:2px solid var(--ring,#047857);outline-offset:2px} .ds-nav-item-active,.ds-nav-item-active:hover{background:var(--brand-soft,#ecfdf5);color:var(--primary,#047857);font-weight:600}"
+    },
+    {
+      "name": "Segmented View Switch",
+      "kind": "chip",
+      "refersTo": "segmented-option-active",
+      "description": "Two-to-three option switch in a hairline track (Só eu / Grupos).",
+      "html": "<div class=\"ds-seg\" role=\"group\" aria-label=\"Visão\"><span class=\"ds-seg-opt ds-seg-on\" aria-current=\"true\">Só eu</span><a class=\"ds-seg-opt\" href=\"#\">Grupos</a></div>",
+      "css": ".ds-seg{display:inline-flex;padding:2px;border:1px solid var(--border,#e5e7eb);border-radius:10px;background:var(--background,#fff);font:14px 'Inter Variable',ui-sans-serif,system-ui,sans-serif} .ds-seg-opt{padding:6px 12px;border-radius:8px;color:var(--muted-foreground,#4b5563);text-decoration:none} .ds-seg-opt:hover{background:var(--muted,#f3f4f6);color:var(--foreground,#111827)} .ds-seg-opt:focus-visible{outline:2px solid var(--ring,#047857);outline-offset:2px} .ds-seg-on,.ds-seg-on:hover{background:var(--brand-soft,#ecfdf5);color:var(--primary,#047857);font-weight:500}"
+    },
+    {
+      "name": "KPI Card",
+      "kind": "card",
+      "refersTo": "kpi-card",
+      "description": "Whole-card link: muted label, tabular figure, trend or muted footnote.",
+      "html": "<a class=\"ds-kpi\" href=\"#\"><span class=\"ds-kpi-label\">Patrimônio líquido</span><span class=\"ds-kpi-value\">R$ 143.896,25</span><span class=\"ds-kpi-foot\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg>R$ 3.912,00 em novembro</span></a>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;width:260px;padding:20px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--card,#fff);color:var(--foreground,#111827);text-decoration:none;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;transition:border-color .15s} .ds-kpi:hover{border-color:rgb(17 24 39 / .15)} .ds-kpi:focus-visible{outline:none;box-shadow:0 0 0 2px var(--ring,#047857)} .ds-kpi-label{font-size:14px;color:var(--muted-foreground,#4b5563)} .ds-kpi-value{margin-top:8px;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums} .ds-kpi-foot{margin-top:4px;display:flex;align-items:center;gap:4px;font-size:14px;color:var(--positive,#047857)}"
+    },
+    {
+      "name": "Planejado x real Row",
+      "kind": "custom",
+      "refersTo": "progress-track",
+      "description": "Category row with plan bar; overspend switches to the red hatch plus a sentence.",
+      "html": "<ul class=\"ds-budget\"><li class=\"ds-brow\"><span class=\"ds-bname\"><span class=\"ds-cmark\" style=\"--c:#f47230\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"21\" r=\"1\"/><circle cx=\"19\" cy=\"21\" r=\"1\"/><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\"/></svg></span>Mercado</span><span class=\"ds-track\"><span style=\"width:80%;background:#f47230\"></span></span><span class=\"ds-amt\">R$ 1.120,00 <span class=\"ds-muted\">de R$ 1.400,00</span></span></li><li class=\"ds-brow\"><span class=\"ds-bname\"><span class=\"ds-cmark\" style=\"--c:#00b894\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7\"/></svg></span>Restaurantes</span><span class=\"ds-track\"><span class=\"ds-over\" style=\"width:100%\"></span></span><span class=\"ds-amt\">R$ 742,00 <span class=\"ds-muted\">de R$ 600,00</span><span class=\"ds-overnote\">R$ 142,00 acima do planejado</span></span></li></ul>",
+      "css": ".ds-budget{list-style:none;margin:0;padding:0;width:640px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;color:var(--foreground,#111827)} .ds-brow{display:grid;grid-template-columns:9rem 1fr 14rem;align-items:center;gap:8px 16px;padding:10px 8px;border-radius:10px;transition:background-color .15s} .ds-brow:hover{background:rgb(243 244 246 / .7)} .ds-bname{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500} .ds-cmark{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:9999px;background:color-mix(in srgb,var(--c) 16%,white);color:color-mix(in srgb,var(--c) 75%,black)} .ds-track{display:block;height:8px;border-radius:9999px;background:var(--muted,#f3f4f6);overflow:hidden} .ds-track>span{display:block;height:100%;border-radius:9999px} .ds-over{background:repeating-linear-gradient(135deg,var(--negative,#b91c1c) 0 5px,#fca5a5 5px 8px)} .ds-amt{text-align:right;font-size:14px;font-variant-numeric:tabular-nums} .ds-muted{color:var(--muted-foreground,#4b5563)} .ds-overnote{display:block;font-size:12px;font-weight:500;color:var(--negative,#b91c1c)}"
+    },
+    {
+      "name": "Category Mark",
+      "kind": "custom",
+      "refersTo": "category-mark",
+      "description": "Tinted round mark with a darkened glyph; always followed by the name.",
+      "html": "<span class=\"ds-cat\"><span class=\"ds-cat-mark\" style=\"--c:#257de0\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg></span>Moradia</span>",
+      "css": ".ds-cat{display:inline-flex;align-items:center;gap:12px;font:500 14px 'Inter Variable',ui-sans-serif,system-ui,sans-serif;color:var(--foreground,#111827)} .ds-cat-mark{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9999px;background:color-mix(in srgb,var(--c) 16%,white);color:color-mix(in srgb,var(--c) 75%,black)}"
+    },
+    {
+      "name": "Example-data Note",
+      "kind": "custom",
+      "refersTo": "example-note",
+      "description": "Required on any surface showing example data.",
+      "html": "<div class=\"ds-note\" role=\"note\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg><p><strong>Estes números são um exemplo.</strong> O painel passa a usar os seus dados quando os lançamentos chegarem. <a href=\"#\">Ver contas</a></p></div>",
+      "css": ".ds-note{display:flex;align-items:flex-start;gap:12px;max-width:720px;padding:12px 16px;border:1px solid rgb(4 120 87 / .15);border-radius:12px;background:var(--brand-soft,#ecfdf5);color:#022c22;font:14px/20px 'Inter Variable',ui-sans-serif,system-ui,sans-serif} .ds-note svg{flex-shrink:0;margin-top:2px;color:var(--primary,#047857)} .ds-note p{margin:0} .ds-note strong,.ds-note a{font-weight:600;color:inherit} .ds-note a{text-underline-offset:3px} .ds-note a:focus-visible{outline:2px solid var(--ring,#047857);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Well-Kept Ledger",
+    "overview": "Trilha is the personal-finance category standard, executed with care: a white-and-light-grey shell, near-black ink, one green brand accent, and hairline cards with gently rounded corners. It sits deliberately alongside Copilot Money, Monarch Money, Mobills and Organizze. It refuses nothing the category does well; it refuses only the category's sloppiness: cramped numbers, grey-on-grey text, decorative charts.\n\nThe shell stays neutral so the data can carry color. Hue comes from two places only: the categorical palette (one validated color per category, always shown next to its icon and name) and the semantic pair of green for brand/positive and red for overspend/overdue. Density is set for Operate mode: compact rows, 14px body, numbers set large and tabular, nothing animated that does not need to be.\n\nConfirmed rejections (from PRODUCT.md): it must never read as a traditional bank (navy, corporate, cold), a spreadsheet (grey tables without hierarchy), a gamified app (mascots, medals, confetti), or an \"AI app\" (purple gradients, glass, neon glow). Light theme only for now; dark mode has not been chosen and must not be improvised.",
+    "keyCharacteristics": [
+      "Neutral shell (#f9fafb canvas, white surfaces), one green accent used for primary actions, active navigation and positive values.",
+      "Inter Variable throughout, with tabular numerals on every monetary value.",
+      "Flat cards: 1px hairline border, 12px radius, no resting shadow.",
+      "Color carries identity, never meaning alone: every category color sits beside an icon and a name; every red sits beside text or a hatch.",
+      "Charts are honest instruments: one series per entity, solid for realizado, dashed for previsto, area charts from zero, a table alternative, no animation.",
+      "Example data is always labeled as such."
+    ],
+    "rules": [
+      {
+        "name": "The Shell Stays Neutral Rule",
+        "body": "The shell owns no hue besides Ledger Green. Any other color on screen must be a category, a semantic state, or a data series.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reserved Pair Rule",
+        "body": "Red means overspend, overdue, negative or error; green means brand or positive. Neither may be used as a category color or as decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Alone Rule",
+        "body": "No color carries meaning by itself. Category colors sit beside an icon and a name; red sits beside text or a hatch; trend color sits beside an arrow and a figure.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every monetary value is set with tabular numerals (the `.tabular` utility) so columns of amounts align digit for digit.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Formatter Rule",
+        "body": "Money is always rendered through `formatMoney` (pt-BR, exact integer minor units), directly or via the `brl` helper; axes use `brlCompact` (\"R$ 30 mil\"). Never format currency by hand. Negative list amounts use the true minus sign (\"−R$ 45,20\"), positive income an explicit \"+\".",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Not Shadow Rule",
+        "body": "Resting surfaces (cards, KPI cards, sidebar, list containers) are defined by a 1px hairline and the canvas contrast. Hover on a KPI card darkens its border slightly; it never lifts.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do render every amount through `formatMoney` / `brl` and set it `.tabular`.",
+      "Do assign category colors in palette order (Azul, Laranja, Água, Amarelo, Rosa, Violeta, Caramelo) and keep Cinza for \"outros\".",
+      "Do show a category color only next to its icon and name.",
+      "Do mark overspend with the red hatch plus a sentence stating the excess.",
+      "Do draw realizado solid and previsto dashed in the same color, start area charts at zero, and offer \"Ver como tabela\".",
+      "Do label example data with the \"Estes números são um exemplo.\" note.",
+      "Do keep buttons, inputs and selects at 36px so header and form rows align.",
+      "Do keep cards flat: Surface, 1px Hairline, 12px radius, 20px padding."
+    ],
+    "donts": [
+      "Don't use red or green as a category color, or red as decoration.",
+      "Don't let color carry meaning alone; no solid red bar without text, no colored dot without a name.",
+      "Don't animate charts or add decorative motion; state transitions stay at color fades and ~100ms popover fades.",
+      "Don't put more than one series per entity on a chart, or give one entity two colors.",
+      "Don't add resting shadows to cards; shadows are for floating layers only.",
+      "Don't introduce navy corporate palettes, grey-on-grey tables, mascots/medals/confetti, or purple gradients, glass and neon glow.",
+      "Don't add a dark theme or dark-mode variants until one is chosen.",
+      "Don't add uppercase, letterspaced kickers or eyebrows above titles; nav group labels stay sentence case.",
+      "Don't present fabricated balances as real."
+    ]
+  }
+}

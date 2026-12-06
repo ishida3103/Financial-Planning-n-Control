@@ -129,7 +129,7 @@ Leitura: no MVP, o único sistema "nosso" é o app no navegador. Ele só **lê**
 
 ## 7. Stack tecnológica (Tech Stack) — obrigatória
 
-Versões: usar a última estável no momento do `pnpm create vite`; registrar aqui as versões instaladas ao final da Fase 0.
+Versões instaladas na Fase 0 (2026-12-06): Vite 8, React 19, TypeScript 7 (sem `baseUrl`; só `paths`), Tailwind 4 (@tailwindcss/vite), shadcn CLI 4 (estilo base-nova, sobre Base UI), Recharts 3, TanStack Query 5, Zustand 5, Zod 4, React Router 8, Vitest + Testing Library, Playwright + axe, oxlint. Fonte: Inter Variable (@fontsource-variable/inter).
 
 | Camada | Tecnologia | Por que foi escolhida | Alternativa considerada |
 |---|---|---|---|
@@ -137,7 +137,7 @@ Versões: usar a última estável no momento do `pnpm create vite`; registrar aq
 | Build / dev server | Vite | Restrição do autor; dev server rápido; `server.proxy` resolve CORS das APIs no MVP | Next.js (exige servidor; desnecessário sem backend) |
 | UI | React | Restrição do autor; ecossistema shadcn | — |
 | Roteamento | React Router (modo SPA) | Padrão maduro; funciona estático no Netlify com redirect `/* /index.html 200` | TanStack Router (bom, mas menos familiar) |
-| Componentes | shadcn/ui (Radix) + ReUI (Data Grid, filtros, date picker, stepper) | Código copiado para o projeto; acessível; ReUI cobre tabelas de dados e filtros de dashboard (vault: shadcn ui, ReUI) | Untitled UI React (bom, mas kit Figma pago); MUI (visual menos autoral) |
+| Componentes | shadcn/ui (Base UI) + ReUI (Data Grid, filtros, date picker, stepper) | Código copiado para o projeto; acessível; ReUI cobre tabelas de dados e filtros de dashboard (vault: shadcn ui, ReUI) | Untitled UI React (bom, mas kit Figma pago); MUI (visual menos autoral) |
 | Estilo | Tailwind CSS + tokens CSS (cores por categoria, claro/escuro) | Base do shadcn; tokens definidos no `DESIGN.md` | CSS Modules |
 | Animação | Motion (`motion/react`), com moderação; Animate UI quando útil | Microinterações do visual "amigável e colorido" (vault: Animate UI) | Sem animação |
 | Gráficos | Recharts via shadcn charts | Integração com os tokens; bom para séries temporais e pizza/barra | ECharts (mais pesado), Visx (mais baixo nível) |
@@ -152,8 +152,8 @@ Versões: usar a última estável no momento do `pnpm create vite`; registrar aq
 | IDs | `crypto.randomUUID()` | UUID nativo, compatível com Postgres | nanoid |
 | Testes unitários | Vitest + Testing Library | Integrado ao Vite | Jest |
 | Testes E2E e acessibilidade | Playwright + `@axe-core/playwright` | Fluxos completos e auditoria AA; o Playwright MCP permite ao agente verificar a UI (vault: Playwright MCP) | Cypress |
-| Qualidade | ESLint + Prettier + `tsc --noEmit` | Padrão | Biome |
-| Gerenciador de pacotes | pnpm | Rápido e usado pela CLI do shadcn | npm |
+| Qualidade | oxlint + `tsc -b` | Vem no template do Vite 8; rápido | ESLint + Prettier, Biome |
+| Gerenciador de pacotes | npm | Já instalado com o Node; pnpm não está disponível na máquina | pnpm |
 | Runtime | Node.js 20 LTS ou superior | Exigido pelo Playwright MCP e ferramentas atuais | — |
 | Banco (v1) | Supabase (Postgres + Auth + RLS) | Destino definido pelo autor | — |
 | Hospedagem (v1) | Netlify (estático + Functions + Scheduled Functions) | Destino definido pelo autor | — |
@@ -473,7 +473,7 @@ Todas as integrações ficam atrás da interface `MarketDataProvider`, com um ad
 ```mermaid
 flowchart LR
   subgraph MVP["MVP (agora)"]
-    DEV["Notebook do Lucas<br/>pnpm dev (Vite :5173)"]
+    DEV["Notebook do Lucas<br/>npm run dev (Vite :5173)"]
     BRW["Navegador<br/>SPA + localStorage"]
     DEV -->|"HTTP localhost"| BRW
     DEV -->|"proxy HTTPS /proxy/*"| APIS["APIs de mercado"]
@@ -494,11 +494,11 @@ Leitura: no MVP tudo roda no notebook; as únicas chamadas para fora são de cot
 
 | Ambiente | Como roda | Dados | Diferenças |
 |---|---|---|---|
-| Desenvolvimento (MVP) | `pnpm dev` | `localStorage` + `.env.local` | Proxy do Vite; sem login |
+| Desenvolvimento (MVP) | `npm run dev` | `localStorage` + `.env.local` | Proxy do Vite; sem login |
 | Preview (v1) | Deploy Previews do Netlify por branch | Projeto Supabase de desenvolvimento | Dados de teste |
 | Produção (v1) | Netlify (branch `main`) | Projeto Supabase de produção | Login real, backups do Supabase |
 
-**CI/CD (planejado):** GitHub Actions em cada PR: `pnpm lint`, `tsc --noEmit`, `vitest run --coverage` (portão: 90% em `src/domain`), `playwright test` (com axe). Na v1, o Netlify faz build e deploy da `main`; rollback pelo "Publish deploy" de uma versão anterior. Segredos: `.env.local` no MVP; variáveis de ambiente do Netlify e secrets do Supabase na v1 — valores nunca entram no repositório nem neste documento.
+**CI/CD (planejado):** GitHub Actions em cada PR: `npm run lint`, `tsc --noEmit`, `vitest run --coverage` (portão: 90% em `src/domain`), `playwright test` (com axe). Na v1, o Netlify faz build e deploy da `main`; rollback pelo "Publish deploy" de uma versão anterior. Segredos: `.env.local` no MVP; variáveis de ambiente do Netlify e secrets do Supabase na v1 — valores nunca entram no repositório nem neste documento.
 
 ---
 
@@ -539,7 +539,7 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 
 **ADR-01 — SPA React + Vite, sem servidor no MVP**
 - **Contexto:** o autor quer validar o produto localmente antes de qualquer infraestrutura e escolheu React com Vite.
-- **Decisão:** SPA estática; o MVP roda com `pnpm dev`.
+- **Decisão:** SPA estática; o MVP roda com `npm run dev`.
 - **Alternativas:** Next.js (recusado: SSR e servidor sem uso agora); app com API própria desde o início (recusado: contraria a restrição de rodar local).
 - **Consequências:** zero infraestrutura; tudo o que exige segredo ou agendamento precisa de solução provisória (proxy do Vite, materialização ao abrir).
 
@@ -690,13 +690,13 @@ Checklist para quando o autor pedir a ligação. Pensado para ser executado em u
 5. Funções RPC para operações multi-tabela: `create_transfer`, `pay_invoice`, `create_installments`.
 
 **Código**
-6. `pnpm add @supabase/supabase-js`; criar `src/data/supabase/*Repository.ts` implementando os mesmos contratos de `src/data/contracts.ts`.
+6. `npm install @supabase/supabase-js`; criar `src/data/supabase/*Repository.ts` implementando os mesmos contratos de `src/data/contracts.ts`.
 7. Rodar a suíte de testes de contrato contra o adaptador Supabase (projeto de desenvolvimento).
 8. `VITE_DATA_BACKEND=supabase`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` nas variáveis do Netlify.
 9. Trocar o seletor de perfis por login (Supabase Auth) e convite para grupos.
 
 **Netlify**
-10. `netlify.toml`: `build.command = "pnpm build"`, `publish = "dist"`, redirect `/* /index.html 200`, e `/proxy/* → /.netlify/functions/:splat`.
+10. `netlify.toml`: `build.command = "npm run build"`, `publish = "dist"`, redirect `/* /index.html 200`, e `/proxy/* → /.netlify/functions/:splat`.
 11. Mover os adaptadores de `/proxy/*` para `netlify/functions/` (tokens em variáveis de ambiente do Netlify, sem prefixo `VITE_`).
 12. Scheduled Function diária para materializar recorrências (reusa `src/domain/recurrence`).
 

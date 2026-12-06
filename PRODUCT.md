@@ -47,6 +47,7 @@ Groups with proportional/custom splitting are a core capability, not the lead cl
 - Project name: "Financial Planning & Control". **Interface name: "Trilha"** (chosen 2026-12-06: the path of money over time, past and future). No logo or brand colors exist yet.
 - The look must never read as: a traditional bank (navy, corporate, cold), a spreadsheet (grey tables without hierarchy), childish/gamified (mascots, medals, confetti), or "AI app" (purple gradients, glass, neon glow, generic cards).
 - Voice: **close and light** — informal Brazilian Portuguese with "você", short sentences, a touch of good humor in empty states and achievements; never jokey about money problems or errors.
+- **Visual standard (decided 2026-12-06):** after three direction rounds, the user chose the **category standard** on purpose: a conventional personal-finance app, executed at the craft level of **Copilot Money, Monarch Money, Mobills and Organizze**. Conventions are embraced without irony; color comes from categories and data, not from a themed world.
 
 ## Evidence on Hand
 
