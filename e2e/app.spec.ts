@@ -248,7 +248,7 @@ test.describe('Navegação', () => {
       await nav.getByRole('link', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     }
-    await page.goto('/investimentos')
+    await page.goto('/grupos')
     await expect(page.getByText('Em construção')).toBeVisible()
     await expect(page.getByText('1 conta cadastrada')).toBeVisible()
     await expect(page.getByText('Nenhuma conta cadastrada')).toBeHidden()

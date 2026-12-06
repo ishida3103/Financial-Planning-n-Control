@@ -36,6 +36,8 @@ export interface TransactionDefaults {
   group_id?: string | null
   category_id?: string | null
   date?: string
+  debt_id?: string | null
+  status?: 'done' | 'planned'
 }
 
 /** Create or edit a lançamento (RF-01..08, RF-26, RF-46, RF-51, RF-58). */
@@ -56,7 +58,7 @@ export function TransactionForm({
   const [description, setDescription] = useState(seed.description ?? '')
   const [amount, setAmount] = useState(seed.amount_minor ? toInputString(money(seed.amount_minor, initial?.currency ?? 'BRL')) : '')
   const [date, setDate] = useState(seed.date ?? todayIso())
-  const [planned, setPlanned] = useState(initial?.status === 'planned')
+  const [planned, setPlanned] = useState((initial?.status ?? defaults?.status) === 'planned')
   const [source, setSource] = useState(
     seed.card_id ? `card:${seed.card_id}` : seed.from_goal_id ? `goal:${seed.from_goal_id}` : seed.account_id ? `account:${seed.account_id}` : f.activeAccounts[0] ? `account:${f.activeAccounts[0].id}` : '',
   )
@@ -172,6 +174,7 @@ export function TransactionForm({
       category_id: kind === 'transfer' ? null : categoryId || null,
       trip_id: tripId || null,
       group_id: groupId || null,
+      debt_id: initial?.debt_id ?? defaults?.debt_id ?? null,
       notes,
     }
     setBusy(true)

@@ -1,5 +1,5 @@
 import { monthsBetween, shiftMonth, toMonth } from './dates'
-import { debtStatus } from './debt'
+import { debtPaidCount, debtStatus } from './debt'
 import { invoiceMonthFor, invoiceSummary } from './ledger'
 import type { MonthInputs } from './projection'
 import { occurrences } from './recurrence'
@@ -114,7 +114,7 @@ export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
   }
 
   for (const d of data.debts) {
-    const paid = data.transactions.filter((t) => t.debt_id === d.id).length
+    const paid = debtPaidCount(d, data.transactions)
     const { rows } = debtStatus(d, paid, data.today)
     for (const row of rows.slice(paid)) {
       const slot = at(toMonth(row.due_date))

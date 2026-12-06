@@ -80,3 +80,8 @@ export function debtStatus(debt: Terms, paidCount: number, today: string) {
     next: remaining[0] ?? null,
   }
 }
+
+/** Installments paid: those paid before Trilha plus realized lançamentos linked to the debt. */
+export function debtPaidCount(debt: Pick<Debt, 'id' | 'paid_before' | 'installments'>, txs: readonly { debt_id: string | null; status: string }[]): number {
+  return Math.min(debt.installments, debt.paid_before + txs.filter((t) => t.debt_id === debt.id && t.status === 'done').length)
+}

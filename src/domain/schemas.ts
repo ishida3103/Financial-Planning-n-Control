@@ -121,6 +121,8 @@ export const TransactionSchema = z.object({
     .default(null),
   recurrence_id: optionalId,
   debt_id: optionalId,
+  /** Account movement created together with an investment trade (aporte/resgate). */
+  asset_trade_id: optionalId,
   trip_id: optionalId,
   group_id: optionalId,
   import_id: z.string().max(200).nullable().default(null),
@@ -183,6 +185,8 @@ export const DebtSchema = z.object({
   account_id: optionalId,
   category_id: optionalId,
   extra_payments: z.array(z.object({ date: isoDate, amount_minor: minor.min(1) })).default([]),
+  /** Installments already paid before the debt was registered in Trilha. */
+  paid_before: z.number().int().min(0).default(0),
 })
 export type Debt = z.infer<typeof DebtSchema>
 

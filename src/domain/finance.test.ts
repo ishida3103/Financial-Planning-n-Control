@@ -150,6 +150,9 @@ describe('RF-58 — câmbio', () => {
   it('lê cotação em pt-BR', () => {
     expect(parseRate('5,1234')).toBe(5_123_400)
     expect(parseRate('abc')).toBeNull()
+    expect(parseRate('512.300,00')).toBe(512_300_000_000)
+    expect(parseRate('0')).toBe(0)
+    expect(parseRate('12.30')).toBeNull()
   })
 })
 

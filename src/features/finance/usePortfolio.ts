@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useCollection } from '@/data/hooks'
-import { debtStatus } from '@/domain/debt'
+import { debtPaidCount, debtStatus } from '@/domain/debt'
 import { position } from '@/domain/investments'
 import type { Asset, Debt } from '@/domain/schemas'
 import { useFinance } from './useFinance'
@@ -21,7 +21,7 @@ export function usePortfolio() {
     const investedBrl = positions.reduce((s, p) => s + p.current_brl, 0)
     const costBrl = positions.reduce((s, p) => s + p.invested_brl, 0)
     const debts = f.debts.map((d: Debt) => {
-      const paid = f.transactions.filter((x) => x.debt_id === d.id).length
+      const paid = debtPaidCount(d, f.transactions)
       const status = debtStatus(d, paid, f.today)
       return { debt: d, status, balance_brl: f.toBrl(status.balance_minor, d.currency) ?? 0 }
     })

@@ -114,8 +114,9 @@ export function TransactionsPage() {
   function describe(t: Transaction) {
     const parts: string[] = []
     if (t.kind === 'transfer') {
-      const fromName = f.account(t.account_id)?.name ?? f.goal(t.from_goal_id)?.name ?? '?'
-      const toName = f.account(t.to_account_id)?.name ?? f.goal(t.to_goal_id)?.name ?? (t.to_card_id ? `fatura ${f.card(t.to_card_id)?.name}` : '?')
+      const fromName = f.account(t.account_id)?.name ?? f.goal(t.from_goal_id)?.name ?? (t.asset_trade_id ? 'Investimentos' : '?')
+      const toName =
+        f.account(t.to_account_id)?.name ?? f.goal(t.to_goal_id)?.name ?? (t.to_card_id ? `fatura ${f.card(t.to_card_id)?.name}` : t.asset_trade_id ? 'Investimentos' : '?')
       parts.push(`${fromName} → ${toName}`)
     } else {
       parts.push(f.category(t.category_id)?.name ?? 'Sem categoria')
@@ -350,7 +351,14 @@ export function TransactionsPage() {
                             <CheckCircle2 />
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" aria-label={`Editar ${t.description}`} onClick={() => openEdit(t)}>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Editar ${t.description}`}
+                          disabled={!!t.asset_trade_id}
+                          title={t.asset_trade_id ? 'Movimento de investimento: edite na tela Investimentos' : undefined}
+                          onClick={() => openEdit(t)}
+                        >
                           <Pencil />
                         </Button>
                         <Button variant="ghost" size="icon" aria-label={`Excluir ${t.description}`} onClick={() => setDeleting(t)}>

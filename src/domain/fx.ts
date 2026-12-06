@@ -23,12 +23,11 @@ export function rateFor(rates: readonly Pick<FxRate, 'currency' | 'date' | 'brl_
   return (before.length ? before[before.length - 1] : own[0]).brl_micros
 }
 
-/** pt-BR text "5,1234" → micros. */
+/** pt-BR text "5,1234", "512.300,00" or "0" → micros. Zero is valid (a 0% rate); callers needing a positive value check it. */
 export function parseRate(text: string): number | null {
-  const m = /^\s*(\d+)(?:,(\d{1,6}))?\s*$/.exec(text.replace(/^R\$\s*/, ''))
+  const m = /^\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,6}))?\s*$/.exec(text.replace(/^R\$\s*/, ''))
   if (!m) return null
-  const value = Number(m[1]) * MICROS + Number((m[2] ?? '').padEnd(6, '0'))
-  return value > 0 ? value : null
+  return Number(m[1].replace(/\./g, '')) * MICROS + Number((m[2] ?? '').padEnd(6, '0'))
 }
 
 export const formatRate = (micros: number) =>
