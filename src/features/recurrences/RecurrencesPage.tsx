@@ -16,6 +16,7 @@ import { useFinance } from '@/features/finance/useFinance'
 import { useMyGroups } from '@/features/groups/useMyGroups'
 import { shortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { CAT } from '@/components/chart-tokens'
 
 export const FREQUENCY_LABEL: Record<Frequency, string> = { daily: 'Diária', weekly: 'Semanal', monthly: 'Mensal', yearly: 'Anual' }
 
@@ -237,7 +238,7 @@ export function RecurrencesPage() {
             const next = occurrences(r, f.today, '2100-01-01')[0]
             return (
               <li key={r.id} className={cn('flex items-center gap-3 border-b px-5 py-3 last:border-0', !r.active && 'opacity-60')}>
-                <CategoryIcon icon={cat?.icon ?? 'repeat'} color={cat?.color ?? '#6b7280'} />
+                <CategoryIcon icon={cat?.icon ?? 'repeat'} color={cat?.color ?? CAT.other} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 font-medium">
                     {r.description}

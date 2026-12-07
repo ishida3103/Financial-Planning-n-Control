@@ -88,7 +88,7 @@ function DebtForm({ initial, onDone }: { initial?: Debt; onDone: () => void }) {
           {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="1,29" />}
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Parcelas" error={errors.installments}>
           {(p) => <Input {...p} inputMode="numeric" className="tabular text-right" value={installments} onChange={(e) => setInstallments(e.target.value)} placeholder="48" />}
         </Field>
@@ -105,7 +105,7 @@ function DebtForm({ initial, onDone }: { initial?: Debt; onDone: () => void }) {
         </Field>
       </div>
       <p className="-mt-1 text-xs text-muted-foreground">Price: parcelas iguais. SAC: amortização fixa, parcelas que diminuem.</p>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Já pagas" error={errors.paidBefore} hint="Antes do Trilha">
           {(p) => <Input {...p} inputMode="numeric" className="tabular text-right" value={paidBefore} onChange={(e) => setPaidBefore(e.target.value)} />}
         </Field>

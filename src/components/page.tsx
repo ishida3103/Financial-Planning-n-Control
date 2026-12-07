@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { formatMoney, money } from '@/domain/money'
 import { monthLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { OVERSPEND_HATCH } from '@/components/chart-tokens'
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
@@ -95,9 +96,9 @@ export function Amount({
   )
 }
 
-export function Stat({ label, children, foot }: { label: string; children: ReactNode; foot?: ReactNode }) {
+export function Stat({ label, children, foot, className }: { label: string; children: ReactNode; foot?: ReactNode; className?: string }) {
   return (
-    <div className="rounded-xl border bg-card p-4 sm:p-5">
+    <div className={cn('rounded-xl border bg-card p-4 sm:p-5', className)}>
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="tabular mt-1.5 text-xl font-semibold tracking-tight">{children}</p>
       {foot && <p className="mt-1 text-sm text-muted-foreground">{foot}</p>}
@@ -113,7 +114,7 @@ export function ProgressBar({ value, max, over, color }: { value: number; max: n
         className="block h-full rounded-full"
         style={{
           width: `${pct}%`,
-          background: over ? 'repeating-linear-gradient(135deg, var(--negative) 0 5px, #fca5a5 5px 8px)' : (color ?? 'var(--primary)'),
+          background: over ? OVERSPEND_HATCH : (color ?? 'var(--primary)'),
         }}
       />
     </span>

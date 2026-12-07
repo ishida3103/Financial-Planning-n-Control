@@ -246,7 +246,7 @@ export function ImportPage() {
               Inverter sinal (gastos vêm positivos no arquivo)
             </label>
           </div>
-          <div className="mt-4 overflow-x-auto rounded-lg border">
+          <div className="relative mt-4 overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
               <caption className="sr-only">Primeiras linhas do arquivo</caption>
               <thead className="bg-muted text-left">
@@ -305,7 +305,7 @@ export function ImportPage() {
               {errorRows.length > 10 ? '…' : ''}
             </p>
           )}
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">Lançamentos encontrados no arquivo</caption>
               <thead className="text-left text-muted-foreground">

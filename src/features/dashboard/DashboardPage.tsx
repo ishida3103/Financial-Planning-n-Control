@@ -15,6 +15,7 @@ import { brl, monthLabel, shortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ProjectionChart } from './ProjectionChart'
 import { useDashboard, type DashboardModel } from './useDashboard'
+import { OVERSPEND_HATCH } from '@/components/chart-tokens'
 
 function Panel({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -90,7 +91,7 @@ function BudgetRow({ row }: { row: DashboardModel['budget'][number] }) {
             className="block h-full rounded-full"
             style={{
               width: `${pct}%`,
-              background: over > 0 ? 'repeating-linear-gradient(135deg, var(--negative) 0 5px, #fca5a5 5px 8px)' : row.color,
+              background: over > 0 ? OVERSPEND_HATCH : row.color,
             }}
           />
         </span>
@@ -264,7 +265,7 @@ export function DashboardPage() {
                 <Link to={d.to} className={cn('flex items-center gap-3 px-2 py-2.5', rowLink)}>
                   <span className="grid w-10 shrink-0 place-items-center rounded-lg bg-muted py-1 text-center leading-tight">
                     <span className="tabular text-sm font-semibold">{d.date.slice(8)}</span>
-                    <span className="text-[11px] text-muted-foreground">{format(parseISO(d.date), 'MMM', { locale: ptBR })}</span>
+                    <span className="text-xs text-muted-foreground">{format(parseISO(d.date), 'MMM', { locale: ptBR })}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{d.name}</span>

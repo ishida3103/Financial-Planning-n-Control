@@ -3,6 +3,7 @@ import { ptBR } from 'date-fns/locale'
 import { useState } from 'react'
 import { Area, AreaChart, CartesianGrid, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { brl, brlCompact } from '@/lib/format'
+import { CHART } from '@/components/chart-tokens'
 
 type Point = { month: string; actual?: number; projected?: number }
 
@@ -29,7 +30,7 @@ export function niceRange(min: number, max: number, steps = 4): number[] {
   return Array.from({ length: n + 1 }, (_, i) => lo + i * step)
 }
 
-const SERIES = '#047857'
+const SERIES = CHART.series
 
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: { dataKey: string; value: number }[]; label?: string }) {
   if (!active || !payload?.length || !label) return null
@@ -99,13 +100,13 @@ export function ProjectionChart({ data, today }: { data: Point[]; today: string 
                   <stop offset="100%" stopColor={SERIES} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="#eef0f3" />
+              <CartesianGrid vertical={false} stroke={CHART.gridline} />
               <XAxis
                 dataKey="month"
                 tickFormatter={monthShort}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: '#4b5563', fontSize: 12 }}
+                tick={{ fill: CHART.tick, fontSize: 12 }}
                 interval="preserveStartEnd"
                 tickMargin={8}
               />
@@ -114,22 +115,22 @@ export function ProjectionChart({ data, today }: { data: Point[]; today: string 
                 tickLine={false}
                 axisLine={false}
                 width={72}
-                tick={{ fill: '#4b5563', fontSize: 12 }}
+                tick={{ fill: CHART.tick, fontSize: 12 }}
                 domain={[yTicks[0], yTicks[yTicks.length - 1]]}
                 ticks={yTicks}
               />
-              {yTicks[0] < 0 && <ReferenceLine y={0} stroke="#9ca3af" />}
-              <Tooltip content={<ChartTooltip />} cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }} />
+              {yTicks[0] < 0 && <ReferenceLine y={0} stroke={CHART.reference} />}
+              <Tooltip content={<ChartTooltip />} cursor={{ stroke: CHART.reference, strokeDasharray: '3 3' }} />
               <ReferenceLine
                 x={today}
-                stroke="#9ca3af"
+                stroke={CHART.reference}
                 strokeWidth={1}
-                label={{ value: 'hoje', position: 'top', fill: '#111827', fontSize: 12, fontWeight: 600 }}
+                label={{ value: 'hoje', position: 'top', fill: CHART.label, fontSize: 12, fontWeight: 600 }}
               />
               <Area type="monotone" dataKey="actual" stroke={SERIES} strokeWidth={2} fill="url(#saldo-fill)" dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
               <Area type="monotone" dataKey="projected" stroke={SERIES} strokeWidth={2} strokeDasharray="5 4" fill="url(#saldo-fill)" fillOpacity={0.5} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
               {todayValue !== undefined && (
-                <ReferenceDot x={today} y={todayValue} r={4.5} fill={SERIES} stroke="#fff" strokeWidth={2} ifOverflow="extendDomain" />
+                <ReferenceDot x={today} y={todayValue} r={4.5} fill={SERIES} stroke={CHART.surface} strokeWidth={2} ifOverflow="extendDomain" />
               )}
             </AreaChart>
           </ResponsiveContainer>

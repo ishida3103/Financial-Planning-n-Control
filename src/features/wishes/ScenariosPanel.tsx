@@ -18,9 +18,10 @@ import type { Scenario, ScenarioAdjustment } from '@/domain/schemas'
 import { niceRange } from '@/features/dashboard/ProjectionChart'
 import { usePlan } from '@/features/finance/usePlan'
 import { brl, brlCompact, monthLabel } from '@/lib/format'
+import { CAT, CHART } from '@/components/chart-tokens'
 
-const BASE = '#257de0'
-const SIM = '#f47230'
+const BASE = CAT[1]
+const SIM = CAT[2]
 const monthShort = (m: string) => format(parseISO(`${m}-01`), 'MMM/yy', { locale: ptBR })
 
 function AdjustmentForm({ scenario, onDone }: { scenario: Scenario; onDone: () => void }) {
@@ -141,7 +142,7 @@ function AdjustmentForm({ scenario, onDone }: { scenario: Scenario; onDone: () =
             ]}
             onChange={setDirection}
           />
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Field label="Por mês" error={errors.amount}>
               {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />}
             </Field>
@@ -222,12 +223,12 @@ function CompareChart({ rows }: { rows: { month: string; base: number; sim: numb
         <div className="h-64" role="img" aria-label="Saldo previsto para 12 meses, sem e com o cenário. Use 'Ver como tabela' para os valores.">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="#eef0f3" />
-              <XAxis dataKey="month" tickFormatter={monthShort} tickLine={false} axisLine={false} tick={{ fill: '#4b5563', fontSize: 12 }} tickMargin={8} interval="preserveStartEnd" />
-              <YAxis tickFormatter={brlCompact} tickLine={false} axisLine={false} width={72} tick={{ fill: '#4b5563', fontSize: 12 }} domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} />
-              {ticks[0] < 0 && <ReferenceLine y={0} stroke="#9ca3af" />}
+              <CartesianGrid vertical={false} stroke={CHART.gridline} />
+              <XAxis dataKey="month" tickFormatter={monthShort} tickLine={false} axisLine={false} tick={{ fill: CHART.tick, fontSize: 12 }} tickMargin={8} interval="preserveStartEnd" />
+              <YAxis tickFormatter={brlCompact} tickLine={false} axisLine={false} width={72} tick={{ fill: CHART.tick, fontSize: 12 }} domain={[ticks[0], ticks[ticks.length - 1]]} ticks={ticks} />
+              {ticks[0] < 0 && <ReferenceLine y={0} stroke={CHART.reference} />}
               <Tooltip
-                cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }}
+                cursor={{ stroke: CHART.reference, strokeDasharray: '3 3' }}
                 content={({ active, label }) => {
                   const r = rows.find((x) => x.month === label)
                   if (!active || !r) return null

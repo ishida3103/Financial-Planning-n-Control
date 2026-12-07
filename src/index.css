@@ -75,6 +75,11 @@
   --cat-6: #6a4ce2;
   --cat-7: #a1662f;
   --cat-other: #6b7280;
+
+  /* Chart furniture and the overspend hatch (DESIGN.md: Chart Gridline, Chart Reference, Hatch Light). */
+  --chart-gridline: #eef0f3;
+  --chart-reference: #9ca3af;
+  --hatch-light: #fca5a5;
 }
 
 @layer base {
@@ -106,5 +111,17 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Reduced motion: dialog fades/zooms and control transitions resolve instantly. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

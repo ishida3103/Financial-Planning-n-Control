@@ -19,17 +19,18 @@ import { useFinance } from '@/features/finance/useFinance'
 import { usePortfolio } from '@/features/finance/usePortfolio'
 import { cn } from '@/lib/utils'
 import { fetchIbovespaChange, fetchPrices, supportsApi } from './quotes'
+import { CAT } from '@/components/chart-tokens'
 
 /** Fixed class → hue (categorical order from DESIGN.md; the 8th class wears the neutral gray). */
 export const CLASS_COLOR: Record<AssetClass, string> = {
-  fixed_income: '#257de0',
-  stock: '#f47230',
-  reit: '#00b894',
-  etf: '#f2a600',
-  bdr: '#ee7fac',
-  crypto: '#6a4ce2',
-  fund: '#a1662f',
-  international: '#6b7280',
+  fixed_income: CAT[1],
+  stock: CAT[2],
+  reit: CAT[3],
+  etf: CAT[4],
+  bdr: CAT[5],
+  crypto: CAT[6],
+  fund: CAT[7],
+  international: CAT.other,
 }
 
 const pct = (r: number | null) => (r === null ? '—' : `${r >= 0 ? '+' : '−'}${Math.abs(r * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`)
@@ -449,12 +450,12 @@ export function InvestmentsPage() {
           </div>
 
           <Panel title="Seus investimentos" padded={false}>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">Posição de cada investimento</caption>
                 <thead className="text-left text-muted-foreground">
                   <tr className="border-b">
-                    <th className="px-5 py-3 font-medium">Investimento</th>
+                    <th className="min-w-56 px-5 py-3 font-medium">Investimento</th>
                     <th className="px-3 py-3 text-right font-medium">Quantidade</th>
                     <th className="px-3 py-3 text-right font-medium">Aplicado</th>
                     <th className="px-3 py-3 text-right font-medium">Atual</th>

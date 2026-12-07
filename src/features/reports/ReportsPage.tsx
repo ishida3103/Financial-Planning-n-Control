@@ -11,15 +11,16 @@ import { effectiveMonth, rootCategory } from '@/domain/plan'
 import { useFinance } from '@/features/finance/useFinance'
 import { niceTicks } from '@/features/dashboard/ProjectionChart'
 import { brl, brlCompact } from '@/lib/format'
+import { CAT, CHART } from '@/components/chart-tokens'
 
 type Grain = 'day' | 'week' | 'month' | 'year'
 type Measure = 'income' | 'expense' | 'invested'
 
 /** Fixed categorical order (DESIGN.md): the same measure always wears the same hue. */
 const SERIES: { key: Measure; label: string; color: string }[] = [
-  { key: 'income', label: 'Ganhos', color: '#257de0' },
-  { key: 'expense', label: 'Gastos', color: '#f47230' },
-  { key: 'invested', label: 'Investido', color: '#00b894' },
+  { key: 'income', label: 'Ganhos', color: CAT[1] },
+  { key: 'expense', label: 'Gastos', color: CAT[2] },
+  { key: 'invested', label: 'Investido', color: CAT[3] },
 ]
 
 const GRAINS = [
@@ -152,7 +153,7 @@ export function ReportsPage() {
         {empty ? (
           <EmptyState title="Nada realizado neste período">Os relatórios usam lançamentos realizados. Lance ou importe o extrato para ver os totais.</EmptyState>
         ) : asTable ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela de ganhos, gastos e investido">
             <table className="w-full text-sm">
               <caption className="sr-only">Ganhos, gastos e investido por período</caption>
               <thead className="text-left text-muted-foreground">
@@ -206,11 +207,11 @@ export function ReportsPage() {
                     if (k) setSelected((cur) => (cur === k ? null : k))
                   }}
                 >
-                  <CartesianGrid vertical={false} stroke="#eef0f3" />
-                  <XAxis dataKey="key" tickFormatter={(k: string) => buckets.find((b) => b.key === k)?.label ?? k} tickLine={false} axisLine={false} tick={{ fill: '#4b5563', fontSize: 12 }} tickMargin={8} interval="preserveStartEnd" />
-                  <YAxis tickFormatter={brlCompact} tickLine={false} axisLine={false} width={72} tick={{ fill: '#4b5563', fontSize: 12 }} domain={[0, ticks[ticks.length - 1]]} ticks={ticks} />
+                  <CartesianGrid vertical={false} stroke={CHART.gridline} />
+                  <XAxis dataKey="key" tickFormatter={(k: string) => buckets.find((b) => b.key === k)?.label ?? k} tickLine={false} axisLine={false} tick={{ fill: CHART.tick, fontSize: 12 }} tickMargin={8} interval="preserveStartEnd" />
+                  <YAxis tickFormatter={brlCompact} tickLine={false} axisLine={false} width={72} tick={{ fill: CHART.tick, fontSize: 12 }} domain={[0, ticks[ticks.length - 1]]} ticks={ticks} />
                   <Tooltip
-                    cursor={{ fill: '#f3f4f6' }}
+                    cursor={{ fill: CHART.cursorFill }}
                     content={({ active, label }) => {
                       const b = buckets.find((x) => x.key === label)
                       if (!active || !b) return null
@@ -289,10 +290,10 @@ export function ReportsPage() {
               const pct = catTotal ? value / catTotal : 0
               return (
                 <li key={id ?? 'none'} className="flex items-center gap-3 py-2.5">
-                  <CategoryIcon icon={c?.icon ?? 'tag'} color={c?.color ?? '#6b7280'} />
+                  <CategoryIcon icon={c?.icon ?? 'tag'} color={c?.color ?? CAT.other} />
                   <span className="w-40 truncate font-medium">{c?.name ?? 'Sem categoria'}</span>
                   <span className="hidden flex-1 sm:block" aria-hidden>
-                    <span className="block h-2 rounded-full" style={{ width: `${Math.max(2, pct * 100)}%`, background: c?.color ?? '#6b7280' }} />
+                    <span className="block h-2 rounded-full" style={{ width: `${Math.max(2, pct * 100)}%`, background: c?.color ?? CAT.other }} />
                   </span>
                   <span className="tabular w-12 text-right text-sm text-muted-foreground">{Math.round(pct * 100)}%</span>
                   <Amount minor={value} className="w-28 text-right font-medium" />

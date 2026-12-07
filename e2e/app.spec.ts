@@ -184,7 +184,7 @@ test.describe('Perfis e isolamento', () => {
     await createAccount(page, { name: 'Conta da Ana', balance: '50,00' })
     await expect(page.getByText('Conta do Lucas')).toBeHidden()
 
-    await page.getByRole('button', { name: /Trocar perfil/ }).click()
+    await page.getByRole('button', { name: /trocar perfil/i }).click()
     await page.getByRole('menuitem', { name: /Lucas/ }).click()
     await expect(page.getByText('Conta do Lucas')).toBeVisible()
     await expect(page.getByText('Conta da Ana')).toBeHidden()
@@ -258,5 +258,25 @@ test.describe('Navegação', () => {
     await startWithProfile(page)
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: 'Pular para o conteúdo' })).toBeFocused()
+  })
+})
+
+test.describe('Movimento', () => {
+  test('com "reduzir movimento", diálogo abre sem animação e o fundo não desfoca', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await startWithProfile(page)
+    await page.goto('/contas')
+    await page.getByRole('button', { name: 'Cadastrar a primeira conta' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const style = await dialog.evaluate((el) => {
+      const backdrop = document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement | null
+      return {
+        animation: parseFloat(getComputedStyle(el).animationDuration),
+        backdropFilter: backdrop ? getComputedStyle(backdrop).backdropFilter : 'none',
+      }
+    })
+    expect(style.animation).toBeLessThan(0.01)
+    expect(style.backdropFilter).toBe('none')
   })
 })

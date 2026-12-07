@@ -115,7 +115,7 @@ export function BudgetPage() {
       {ready && roots.length === 0 ? (
         <EmptyState title="Sem categorias de gasto">Crie categorias de gasto para planejar o mês.</EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border bg-card">
+        <div className="relative overflow-x-auto rounded-xl border bg-card">
           <table className="w-full text-sm">
             <caption className="sr-only">Orçamento de {monthLabel(month)} por categoria</caption>
             <thead className="text-left text-muted-foreground">

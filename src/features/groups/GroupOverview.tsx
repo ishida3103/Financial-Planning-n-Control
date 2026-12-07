@@ -36,15 +36,17 @@ export function GroupOverview({ group, month }: { group: MyGroup; month: string 
           <p className="mb-3 text-sm text-muted-foreground">
             {g.custom ? 'Divisão por percentual combinado.' : 'Divisão proporcional à renda de cada um.'}
           </p>
+          {/* Focusable so keyboard users can scroll it on narrow screens. */}
+          <div className="relative -mx-1 overflow-x-auto px-1" tabIndex={0} role="region" aria-label="Parte de cada membro">
           <table className="w-full text-sm">
             <caption className="sr-only">Orçamento, gasto e acerto de cada membro</caption>
             <thead className="text-left text-muted-foreground">
               <tr className="border-b">
                 <th className="py-2 font-medium">Membro</th>
-                <th className="py-2 text-right font-medium">Parte do orçamento</th>
-                <th className="py-2 text-right font-medium">Deveria pagar</th>
-                <th className="py-2 text-right font-medium">Pagou</th>
-                <th className="py-2 text-right font-medium">Saldo</th>
+                <th className="py-2 pl-3 text-right font-medium whitespace-nowrap">Parte do orçamento</th>
+                <th className="py-2 pl-3 text-right font-medium whitespace-nowrap">Deveria pagar</th>
+                <th className="py-2 pl-3 text-right font-medium whitespace-nowrap">Pagou</th>
+                <th className="py-2 pl-3 text-right font-medium whitespace-nowrap">Saldo</th>
               </tr>
             </thead>
             <tbody>
@@ -58,16 +60,16 @@ export function GroupOverview({ group, month }: { group: MyGroup; month: string 
                         {m.profile!.name}
                       </span>
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pl-3 text-right">
                       <Amount minor={g.budgetParts.get(m.profile_id) ?? 0} />
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pl-3 text-right">
                       <Amount minor={g.owed.get(m.profile_id) ?? 0} />
                     </td>
-                    <td className="py-2 text-right">
+                    <td className="py-2 pl-3 text-right">
                       <Amount minor={g.paid.get(m.profile_id) ?? 0} />
                     </td>
-                    <td className="py-2 text-right font-medium">
+                    <td className="py-2 pl-3 text-right font-medium">
                       {bal === 0 ? <span className="text-muted-foreground">quite</span> : <Amount minor={bal} signed={bal > 0 ? 'income' : 'expense'} />}
                     </td>
                   </tr>
@@ -75,6 +77,7 @@ export function GroupOverview({ group, month }: { group: MyGroup; month: string 
               })}
             </tbody>
           </table>
+          </div>
           {budget > 0 && (
             <div className="mt-4">
               <ProgressBar value={g.spentDone} max={budget} over={g.spentDone > budget} />

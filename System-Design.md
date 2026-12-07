@@ -1,6 +1,6 @@
 # System Design — Financial Planning & Control
 
-> Todo o conteúdo deste documento está **`Planejado`**: ainda não há código no repositório. Ao implementar, atualize cada seção para descrever o sistema como ele é e registre as divergências em *Perguntas em aberto*.
+> **Estado em 2026-12-06:** o MVP local está **`Implementado`** (Fases 0 a 4 do PRD, commits `011ce3b` a `00f591c`, mais a revisão de qualidade da v1.1). As seções 9, 14, 18 e 20 descrevem o sistema como ele é. O que continua **`Planejado`** é a v1 com Supabase + Netlify (seções 13, 17 e 21).
 
 ---
 
@@ -9,18 +9,19 @@
 | Campo | Valor |
 |---|---|
 | Projeto | Financial Planning & Control |
-| Versão | 1.0 |
-| Status | Rascunho |
+| Versão | 1.1 |
+| Status | MVP local implementado |
 | Responsável técnico | Lucas Hiratsuka Ishida |
 | Data | 2026-12-06 |
 | Última atualização | 2026-12-06 |
-| Documentos relacionados | [PRD.md](PRD.md) (v1.1); `DESIGN.md` e `PRODUCT.md` (a criar com o Impeccable na Fase 0) |
+| Documentos relacionados | [PRD.md](PRD.md) (v1.1); [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md) (Impeccable) |
 
 **Histórico de versões**
 
 | Versão | Data | Autor | O que mudou |
 |---|---|---|---|
 | 1.0 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | Criação: stack, arquitetura do MVP local, modelo de dados, fluxos, ADRs, processo com agentes e roteiro de migração para Supabase + Netlify. |
+| 1.1 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | MVP local construído (Fases 0–4). Estrutura real do projeto, estratégia de testes como está, APIs de cotação escolhidas (chamada direta do navegador, sem proxy), dívida técnica de design paga e perguntas em aberto respondidas. |
 
 ---
 
@@ -224,35 +225,33 @@ Componentes:
 
 ## 9. Estrutura do projeto (Project Structure) — obrigatória
 
-`Planejado` — a criar na Fase 0.
+`Implementado`.
 
 ```text
 financial-planning-n-control/
-├── PRD.md                      # requisitos do produto
-├── System-Design.md            # este documento
-├── PRODUCT.md / DESIGN.md      # contexto e sistema visual (gerados com o Impeccable)
-├── docs/
-│   ├── adr/                    # ADRs novos ou substitutos, um por arquivo
-│   └── plans/                  # planos do Superpowers (writing-plans)
-├── public/                     # ícones e assets estáticos
+├── PRD.md · System-Design.md · PRODUCT.md · DESIGN.md
+├── .impeccable/                # contrato de design, design.json (sidecar do DESIGN.md), config do detector
+├── docs/superpowers/           # specs e planos do Superpowers
+├── e2e/                        # Playwright: app, phase1–phase4 e mobile (Pixel 7), com axe
 ├── src/
-│   ├── app/                    # bootstrap, providers, router, layout e navegação
-│   ├── components/             # componentes compartilhados (ui/ = shadcn e ReUI gerados)
-│   ├── domain/                 # regras puras: money, fx, invoices, amortization, recurrence,
-│   │                           #   split, projection, investments, budget + schemas Zod
-│   ├── data/                   # contracts.ts, index.ts, local/, supabase/ (v1), market/
-│   ├── features/               # um diretório por domínio:
-│   │   ├── dashboard/          #   páginas, componentes e hooks da feature
-│   │   ├── transactions/  accounts/  categories/  cards/  recurrences/
-│   │   ├── budget/  scenarios/  wishlist/  investments/  goals/
-│   │   ├── debts/  groups/  trips/  imports/  profiles/  settings/
-│   ├── lib/                    # utilitários (format, dates, cn)
-│   └── styles/                 # tokens e Tailwind
-├── tests/
-│   ├── e2e/                    # Playwright, um arquivo por fluxo do PRD
-│   └── fixtures/               # extratos anonimizados por banco
-├── netlify/functions/          # v1 (planejado)
-└── supabase/migrations/        # v1 (planejado)
+│   ├── App.tsx · main.tsx      # Gate (boas-vindas ou rotas) e bootstrap
+│   ├── index.css               # tokens (cores, --cat-*, --chart-*, raio) e regra de reduzir movimento
+│   ├── app/                    # AppShell, nav.ts, ProfileSwitcher, StorageWarning, ui-state (mês ativo)
+│   ├── components/             # page.tsx (PageHeader, Panel, Stat, Amount…), form.tsx,
+│   │   │                       #   category-colors/-icon, chart-tokens.ts (cores de gráfico via var())
+│   │   └── ui/                 # shadcn "base-nova" sobre Base UI (editável)
+│   ├── domain/                 # regras puras + testes: money, dates, ledger (saldos, faturas),
+│   │                           #   recurrence, debt (Price/SAC), fx, projection, investments,
+│   │                           #   import (OFX/CSV), split, plan, schemas (Zod)
+│   ├── data/                   # contracts.ts, index.ts (repositórios), hooks.ts (TanStack Query),
+│   │                           #   session.ts, backup.ts, local/ (localStorage "fpc:v1:*")
+│   ├── features/               # uma pasta por tela: dashboard, transactions (+ ImportPage), accounts,
+│   │                           #   cards, recurrences, categories, budget, wishes (+ cenários), reports,
+│   │                           #   investments (+ quotes.ts), goals, debts, groups, trips, settings,
+│   │                           #   profiles, finance (useFinance, useRecurrenceSync)
+│   ├── lib/                    # format.ts (moeda pt-BR), utils.ts (cn)
+│   └── test/setup.ts           # Vitest + jsdom
+└── (v1, planejado) netlify/functions/ · supabase/migrations/
 ```
 
 Convenções: arquivos de componentes em `PascalCase.tsx`; hooks `useAlgo.ts`; testes unitários ao lado do arquivo (`*.test.ts`); organização por domínio em `features/`; `src/components/ui` é gerado pela CLI do shadcn e pode ser editado.
@@ -511,7 +510,7 @@ Leitura: no MVP tudo roda no notebook; as únicas chamadas para fora são de cot
 - **Transações e consistência:** no MVP, cada mutação reescreve a coleção inteira numa única operação síncrona (atômica por coleção); operações que tocam duas coleções (transferência, pagamento de fatura) usam uma escrita "multi-chave" com rollback em memória. v1: funções RPC do Postgres para essas operações.
 - **Concorrência:** o evento `storage` sincroniza abas abertas (invalida o cache do TanStack Query quando outra aba grava).
 - **Moeda, fuso e datas:** `Money { amountMinor, currency }`; conversão por `fx_rates` da data do lançamento; datas de calendário como `YYYY-MM-DD` (sem hora) para evitar erro de fuso; exibição pt-BR.
-- **Estratégia de testes:** TDD no domínio (Vitest), com os critérios de aceite do PRD como casos; testes de contrato dos repositórios (a mesma suíte roda contra o adaptador local e, na v1, contra o Supabase); E2E com Playwright para os 5 fluxos do PRD; axe nas telas principais.
+- **Estratégia de testes:** TDD no domínio (Vitest, 91 testes), com os critérios de aceite do PRD como casos; teste do repositório local (a mesma suíte deve rodar contra o Supabase na v1); E2E com Playwright (30 testes): um arquivo por fase com os fluxos do PRD, axe (WCAG 2.2 AA) em cada fluxo, celular (Pixel 7) passando por todas as telas sem rolagem horizontal, e "reduzir movimento". Os testes falham em qualquer erro ou aviso no console.
 - **Versionamento de dados:** `schemaVersion` no localStorage e no JSON de backup; migrações sempre para frente.
 
 ---
@@ -637,6 +636,7 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 | Perfis simulados sem senha | Testar grupos sem backend | Nenhuma segurança real | Supabase Auth | Alta (na v1) |
 | Token de cotação no front | Sem servidor | Exposição no bundle | Netlify Functions | Alta (na v1) |
 | Recorrências processadas só ao abrir o app | Sem agendador | Lançamentos só aparecem quando o app é aberto | Scheduled Function | Média |
+| Bundle único acima de 500 kB (aviso do Vite) | Todas as telas no mesmo pacote | Primeiro carregamento mais lento, sobretudo no celular | `React.lazy` por rota (Recharts e read-excel-file só onde são usados) | Média (antes do deploy) |
 
 ---
 
@@ -665,11 +665,11 @@ Combinação escolhida a partir do vault "Claude" do Obsidian. Regra do vault: *
 | Pergunta | Responsável | Prazo |
 |---|---|---|
 | ADR-10: confirmar Supabase + Netlify Functions (sem API própria) quando for feita a ligação | Lucas | Antes da v1 |
-| Qual provedor de cotação internacional usar? | Lucas | Antes da Fase 3 |
-| As APIs escolhidas aceitam chamada direta do navegador ou o proxy do Vite é obrigatório? | Lucas / implementação | Fase 3 |
+| ~~Qual provedor de cotação usar?~~ Respondido: brapi (ações, FIIs, Ibovespa; exige token gratuito em Configurações), CoinGecko (cripto, sem token), AwesomeAPI (moedas). Sem token, o preço é informado à mão. | — | Fase 3 |
+| ~~Chamada direta ou proxy do Vite?~~ Respondido: as três aceitam chamada direta do navegador; o proxy ficou vazio. Na v1 o token da brapi vai para uma Function. | — | Fase 3 |
 | Supabase Auth com link mágico ou senha? | Lucas | Antes da v1 |
 | Manter o `localStorage` mesmo se a cota apertar, ou aceitar IndexedDB antes da v1? | Lucas | Quando o gatilho da seção 17 ocorrer |
-| Iniciar o repositório Git (necessário para worktrees e CI)? | Lucas | Fase 0 |
+| ~~Iniciar o repositório Git?~~ Feito: um commit por fase em `main`. | — | Fase 0 |
 
 ---
 

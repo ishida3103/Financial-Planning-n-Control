@@ -8,6 +8,7 @@ import { usePlan } from '@/features/finance/usePlan'
 import { usePortfolio } from '@/features/finance/usePortfolio'
 import { brl } from '@/lib/format'
 import { EXAMPLE } from './example-data'
+import { CAT } from '@/components/chart-tokens'
 
 export type DashboardModel = Omit<typeof EXAMPLE, 'investedDeltaPct' | 'netWorthDeltaMinor'> & {
   isExample: boolean
@@ -68,7 +69,7 @@ export function useDashboard(month: string): DashboardModel & { ready: boolean }
           description: t.description,
           category: c?.name ?? 'Sem categoria',
           icon: c?.icon ?? 'tag',
-          color: c?.color ?? '#6b7280',
+          color: c?.color ?? CAT.other,
           amount: t.kind === 'income' ? f.txBrl(t) : -f.txBrl(t),
         }
       })

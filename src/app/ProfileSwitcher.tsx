@@ -43,6 +43,7 @@ export function ProfileSwitcher({ compact = false }: { compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        aria-label={`${active?.name ?? "Sem perfil"}, trocar perfil`}
         className={cn(
           'flex w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-muted',
           compact ? 'h-9' : 'h-11',

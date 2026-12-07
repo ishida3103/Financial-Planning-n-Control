@@ -16,3 +16,24 @@ test('celular: menu no topo, painel sem rolagem horizontal, contas funcionam', a
   expect(overflow2).toBeLessThanOrEqual(0)
   done()
 })
+
+test('celular: todas as telas cabem na largura e passam no axe', async ({ page }) => {
+  test.setTimeout(180_000)
+  const done = watchErrors(page)
+  await startWithProfile(page)
+  await createAccount(page, { name: 'Inter corrente', balance: '2.500,00' })
+  const routes = [
+    '/', '/lancamentos', '/contas', '/cartoes', '/recorrencias', '/categorias', '/orcamento', '/desejos',
+    '/relatorios', '/investimentos', '/metas', '/dividas', '/grupos', '/viagens', '/configuracoes', '/lancamentos/importar',
+  ]
+  const problems: string[] = []
+  for (const route of routes) {
+    await page.goto(route)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    if (overflow > 0) problems.push(`${route}: rolagem horizontal de ${overflow}px`)
+    await expectNoA11yViolations(page)
+  }
+  expect(problems).toEqual([])
+  done()
+})

@@ -254,11 +254,13 @@ Below 1024px the sidebar collapses into a sticky top bar: the wordmark and a com
 
 Pages are a single vertical stack with 24px gaps: a header row (page title, contextual controls, primary action pushed right), then content blocks. Dashboard rows use a 3-column grid at 1280px+ (2/3 chart or list + 1/3 list) with 16px gutters; KPI cards are 2-up on mobile and 4-up at 1280px+, with 12px/16px gaps.
 
+On phones, a row of three KPI cards becomes 2-up with the third spanning the full width, so amounts like "−R$ 12.000,00" never clip. Wide tables never widen the page: they scroll sideways inside their own card (a `relative overflow-x-auto` wrapper, so `sr-only` headers stay inside it), the first column keeps a minimum width so names don't wrap word by word, and a wrapper with no focusable content is a focusable `role="region"` with a label. Form rows of three fields drop to two columns below 640px. Every screen is checked at 412px for zero horizontal overflow.
+
 Inside cards: 20px padding, 16px under the card title, list rows with 10px vertical and 8px horizontal padding (pulled out with a negative margin so hover fills reach the card edge). Full-bleed list cards (Contas, Categorias) use 20px horizontal / 14px vertical rows divided by hairlines.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tonal layering (white surfaces on the light grey canvas) and 1px hairline borders, not shadows. Shadows appear only on elements that float above the page: chart tooltips and select popovers (a soft medium shadow) and dialogs (a 10% ink ring over a 10% black scrim).
+Flat by default. Depth comes from tonal layering (white surfaces on the light grey canvas) and 1px hairline borders, not shadows. Shadows appear only on elements that float above the page: chart tooltips and select popovers (a soft medium shadow) and dialogs (a 10% ink ring over a 10% black scrim, with no backdrop blur).
 
 ### Shadow Vocabulary
 - **Floating** (Tailwind `shadow-md`): tooltips, dropdown and select popups only.
@@ -318,6 +320,10 @@ Category mark + name, an 8px rounded track in Subtle Fill filled with the catego
 - Tooltip: popover card with the full month name and the exact value through `formatMoney`.
 - Every chart has a "Ver como tabela" toggle that swaps in an accessible table, and a `role="img"` description.
 - No chart animation (Operate mode).
+- Colors come from tokens, never hex literals: `src/components/chart-tokens.ts` exposes `CAT[1..7]`, `CAT.other`, `CHART.series / gridline / reference / tick / label / cursorFill` and `OVERSPEND_HATCH`, all as `var(--…)` from `src/index.css` (SVG attributes, inline styles and `color-mix()` accept them). Hex appears only in stored data, such as a category's or goal's chosen color.
+
+### Motion
+Fades of about 100ms on dialogs and popovers, color transitions on hover, nothing else. Under `prefers-reduced-motion: reduce`, a global rule in `src/index.css` makes every animation and transition resolve instantly (covered by an e2e test).
 
 ### Example-data note
 A Mint Wash banner with a 12px radius, a faint green border and an info icon, opening with a bold "Estes números são um exemplo." and pointing to the real next step ("Ver contas"). Any surface showing example data carries it.
@@ -333,6 +339,7 @@ A Mint Wash banner with a 12px radius, a faint green border and an info icon, op
 - **Do** label example data with the "Estes números são um exemplo." note.
 - **Do** keep buttons, inputs and selects at 36px so header and form rows align.
 - **Do** keep cards flat: Surface, 1px Hairline, 12px radius, 20px padding.
+- **Do** take chart and data-mark colors from `chart-tokens.ts`, and give scrolling tables a `relative` wrapper.
 
 ### Don't:
 - **Don't** use red or green as a category color, or red as decoration.
@@ -344,3 +351,4 @@ A Mint Wash banner with a 12px radius, a faint green border and an info icon, op
 - **Don't** add a dark theme or dark-mode variants until one is chosen.
 - **Don't** add uppercase, letterspaced kickers or eyebrows above titles; nav group labels stay sentence case.
 - **Don't** present fabricated balances as real.
+- **Don't** write color hex literals in components, or font sizes off the ramp (no `text-[11px]`; the smallest step is 12px).

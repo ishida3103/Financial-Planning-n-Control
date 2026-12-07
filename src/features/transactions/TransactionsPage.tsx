@@ -28,6 +28,7 @@ import { useMyTrips } from '@/features/trips/useMyTrips'
 import { monthLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useEntryDialog } from './TransactionDialog'
+import { CAT } from '@/components/chart-tokens'
 
 type Period = 'month' | 'custom'
 
@@ -271,14 +272,14 @@ export function TransactionsPage() {
         )}
       </details>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Ganhos">
           <Amount minor={totals.income} signed="income" />
         </Stat>
         <Stat label="Gastos">
           <Amount minor={totals.expense} signed="expense" />
         </Stat>
-        <Stat label="Resultado">
+        <Stat label="Resultado" className="col-span-2 sm:col-span-1">
           <Amount minor={totals.income - totals.expense} />
         </Stat>
       </div>
@@ -310,20 +311,20 @@ export function TransactionsPage() {
         <div className="flex flex-col gap-4">
           {byDay.map(([day, list]) => (
             <section key={day} className="rounded-xl border bg-card">
-              <h2 className="border-b px-5 py-2.5 text-sm font-medium text-muted-foreground">
+              <h2 className="border-b px-3 py-2.5 text-sm font-medium text-muted-foreground sm:px-5">
                 {new Date(`${day}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
               </h2>
               <ul>
                 {list.map((t) => {
                   const cat = f.category(t.category_id)
                   return (
-                    <li key={t.id} className="flex items-center gap-3 border-b px-5 py-3 last:border-0">
+                    <li key={t.id} className="flex items-center gap-2 border-b px-3 py-3 last:border-0 sm:gap-3 sm:px-5">
                       {t.kind === 'transfer' ? (
                         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                           <ArrowLeftRight className="size-4" />
                         </span>
                       ) : (
-                        <CategoryIcon icon={cat?.icon ?? 'tag'} color={cat?.color ?? '#6b7280'} />
+                        <CategoryIcon icon={cat?.icon ?? 'tag'} color={cat?.color ?? CAT.other} />
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
@@ -334,7 +335,7 @@ export function TransactionsPage() {
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">{describe(t)}</span>
                       </span>
-                      <span className="text-right">
+                      <span className="shrink-0 text-right">
                         <Amount
                           minor={t.amount_minor}
                           currency={t.currency}
@@ -347,7 +348,7 @@ export function TransactionsPage() {
                           </span>
                         )}
                       </span>
-                      <span className="flex shrink-0">
+                      <span className="-mr-1.5 flex shrink-0 sm:mr-0">
                         {t.status === 'planned' && (
                           <Button variant="ghost" size="icon" aria-label={`Marcar ${t.description} como realizado`} onClick={() => confirm(t)}>
                             <CheckCircle2 />
