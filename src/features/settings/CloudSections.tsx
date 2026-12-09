@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { COLLECTIONS, repositories, type Repositories } from '@/data'
 import { BACKUP_FORMAT, backupFileName, parseBackupFile, type BackupFile } from '@/data/backup'
-import { existingIds, localProfiles, planCloudImport, planSize, runCloudImport } from '@/data/cloud-import'
+import { existingCategories, existingIds, localProfiles, planCloudImport, planSize, runCloudImport } from '@/data/cloud-import'
 import { SCHEMA_VERSION } from '@/data/local/storage'
 import { supabase } from '@/data/supabase/client'
 import { toDataError } from '@/data/supabase/repository'
@@ -93,7 +93,7 @@ function ImportDialog({
               if (!collections || !chosen) return
               try {
                 setBusy('Conferindo…')
-                const plan = planCloudImport(collections, chosen.id, await existingIds())
+                const plan = planCloudImport(collections, chosen.id, await existingIds(), await existingCategories())
                 const sent = planSize(plan) ? await runCloudImport(plan, (d, t) => setBusy(`Enviando ${d} de ${t}…`)) : 0
                 await client.invalidateQueries()
                 toast.success(sent ? `${sent} registros adicionados à sua conta.` : 'Nada novo: tudo já estava na sua conta.')

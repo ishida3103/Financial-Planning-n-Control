@@ -63,10 +63,32 @@ describe('planCloudImport', () => {
     expect(plan.fxRates).toEqual([{ id: 'f1', currency: 'USD' }])
   })
   it('skips what already exists, so it can be re-run', () => {
-    const again = planCloudImport(data, ME, { transactions: new Set(['t1']), settings: new Set(['other']) })
+    const again = planCloudImport(data, ME, { transactions: new Set(['t1']), settings: new Set(['s1']) })
     expect(again.transactions!.map((t) => t.id)).toEqual(['t2'])
     expect(again.settings).toEqual([])
     expect(planSize(again)).toBe(planSize(plan) - 2)
+  })
+  it('reuses account categories with the same name and kind and re-points references', () => {
+    const withCats = {
+      ...data,
+      categories: [
+        { id: 'c-merc', owner_id: ME, name: 'Mercado', kind: 'expense', parent_id: null },
+        { id: 'c-sub', owner_id: ME, name: 'Feira', kind: 'expense', parent_id: 'c-merc' },
+        { id: 'c-sal', owner_id: ME, name: 'Salário', kind: 'income', parent_id: null },
+      ],
+      transactions: [{ id: 't9', owner_id: ME, category_id: 'c-merc' }],
+      budgets: [{ id: 'b1', owner_id: ME, category_id: 'c-sub' }],
+    }
+    const p = planCloudImport(withCats, ME, {}, [
+      { id: 'cloud-merc', name: 'mercado ', kind: 'expense' },
+      { id: 'cloud-sal', name: 'Salario', kind: 'expense' },
+    ])
+    expect(p.categories!.map((c) => [c.id, c.parent_id])).toEqual([
+      ['c-sub', 'cloud-merc'],
+      ['c-sal', null],
+    ])
+    expect(p.transactions![0].category_id).toBe('cloud-merc')
+    expect(p.budgets![0].category_id).toBe('c-sub')
   })
 })
 

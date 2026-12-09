@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { repositories } from '@/data'
 import { browserCollections, clearBrowserData } from '@/data/browser-data'
-import { existingIds, localProfiles, planCloudImport, runCloudImport } from '@/data/cloud-import'
+import { existingCategories, existingIds, localProfiles, planCloudImport, runCloudImport } from '@/data/cloud-import'
 import { DEFAULT_CATEGORIES } from '@/domain/default-categories'
 import { formatMoney, money, parseAmount } from '@/domain/money'
 import { signOut, useAuth } from './auth-store'
@@ -41,7 +41,7 @@ export function CloudSetupScreen() {
       )
       if (chosen) {
         setProgress('Enviando seus dados…')
-        const plan = planCloudImport(collections, chosen.id, await existingIds())
+        const plan = planCloudImport(collections, chosen.id, await existingIds(), await existingCategories())
         const sent = await runCloudImport(plan, (d, t) => setProgress(`Enviando seus dados… ${d} de ${t}`))
         setDone(sent)
       } else {
