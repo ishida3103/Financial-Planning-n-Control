@@ -100,6 +100,16 @@ Projeto `fygrwbjzrbdzalihgiyb` → menu lateral:
 7. **Project Settings → API:** copie só a chave **anon / publishable** para o `.env.local`. **Não copie nem compartilhe a `service_role` / `sb_secret_`.**
 8. **Database → Backups:** confira o que o seu plano oferece (risco 9).
 
+## 4.1 Netlify (projeto `financialpnc`)
+
+1. **Project configuration → Environment variables**:
+   - crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, a chave anon/publishable, nunca a secret;
+   - escopo: *Builds*.
+2. O `netlify.toml` define o build. O deploy **falha de propósito** (o site anterior continua no ar) se faltar alguma variável, se `VITE_DATA_BACKEND=local` estiver ligado ou se a chave for a `service_role`.
+3. Depois do primeiro deploy, volte à seção 4, item 4: coloque `https://financialpnc.netlify.app` como *Site URL* e em *Redirect URLs* no Supabase.
+4. **Domain management → HTTPS:** confirme que o certificado está ativo. O HSTS vem do `public/_headers`.
+5. Deploy Previews usam o mesmo banco de produção: não aceite pull requests de terceiros com previews ligados (Project configuration → Build & deploy → Deploy Previews).
+
 ## 5. Como verificar
 
 ```bash

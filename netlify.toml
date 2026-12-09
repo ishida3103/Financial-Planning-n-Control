@@ -1,0 +1,18 @@
+# Deploy do Trilha no Netlify (System-Design §13, SECURITY.md).
+# As variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY ficam no painel do Netlify
+# (Project configuration → Environment variables), nunca neste arquivo.
+# Cabeçalhos de segurança: public/_headers. Rotas da SPA: public/_redirects.
+
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  VITE_DATA_BACKEND = "supabase"
+  # Os testes E2E baixam navegadores no postinstall de algumas versões; o build não precisa deles.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+
+# Deploy Previews e branch deploys usam o mesmo banco: só publique branches de confiança.
+[context.deploy-preview.environment]
+  VITE_DATA_BACKEND = "supabase"

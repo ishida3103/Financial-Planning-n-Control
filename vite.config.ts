@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 
 /**
@@ -33,9 +33,38 @@ function securityMeta(): Plugin {
   }
 }
 
+/**
+ * On Netlify, refuse to build a site that cannot work or would be unsafe: missing Supabase settings,
+ * the local (no-password) backend, or a service_role key in the bundle. A failed deploy keeps the last good one live.
+ */
+function deployGuard(mode: string): Plugin {
+  return {
+    name: 'trilha-deploy-guard',
+    apply: 'build',
+    configResolved() {
+      if (!process.env.NETLIFY) return
+      const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env }
+      const problems: string[] = []
+      if (env.VITE_DATA_BACKEND === 'local') problems.push('VITE_DATA_BACKEND=local não pode ir para produção (dados sem senha no navegador).')
+      if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(env.VITE_SUPABASE_URL ?? '')) problems.push('VITE_SUPABASE_URL ausente ou inválida.')
+      const key = env.VITE_SUPABASE_ANON_KEY ?? ''
+      if (!key) problems.push('VITE_SUPABASE_ANON_KEY ausente.')
+      let role = ''
+      try {
+        role = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()).role ?? ''
+      } catch {
+        /* new-style keys are not JWTs */
+      }
+      if (key.startsWith('sb_secret_') || role === 'service_role') problems.push('VITE_SUPABASE_ANON_KEY contém a chave service_role/secret. Use a anon/publishable e troque a secret no Supabase.')
+      if (problems.length)
+        throw new Error(['Deploy bloqueado:', ...problems.map((p) => `- ${p}`), 'Configure em Netlify → Project configuration → Environment variables.'].join('\n'))
+    },
+  }
+}
+
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), securityMeta()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), securityMeta(), deployGuard(mode)],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -49,4 +78,4 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'supabase/tests/**/*.test.ts'],
     env: { VITE_DATA_BACKEND: 'local' },
   },
-})
+}))
