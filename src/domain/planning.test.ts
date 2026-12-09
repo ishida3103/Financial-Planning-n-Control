@@ -79,7 +79,7 @@ describe('RF-56 / RF-57 — importação', () => {
 })
 
 describe('RF-13 / RF-28 — investimentos', () => {
-  const idx = { cdi_annual_ppm: 100_000, ipca_annual_ppm: 40_000 }
+  const idx = { cdi_annual_ppm: 100_000, ipca_annual_ppm: 40_000, selic_annual_ppm: 105_000 }
   const asset = (over: Partial<Asset>): Asset => ({
     id: 'a',
     owner_id: 'o',
@@ -130,6 +130,7 @@ describe('RF-13 / RF-28 — investimentos', () => {
     const p = position(a, [trade({ amount_minor: 1_000_000, date: '2026-01-01' })], '2027-01-01', idx)
     expect(p.current_minor).toBe(1_100_000)
     expect(fixedIncomeRate({ fixed_index: 'ipca', fixed_rate_ppm: 60_000 }, idx)).toBeCloseTo(0.1024)
+    expect(fixedIncomeRate({ fixed_index: 'selic', fixed_rate_ppm: 1_000 }, idx)).toBeCloseTo(0.1061) // Tesouro Selic: (1,105 × 1,001) − 1
     expect(compound(1_000_000, 0.12, 0)).toBe(1_000_000)
   })
   it('lê quantidade fracionária', () => {

@@ -18,6 +18,8 @@ export interface Indexes {
   cdi_annual_ppm: number
   /** Annual IPCA, ppm. */
   ipca_annual_ppm: number
+  /** Annual Selic (meta), ppm. */
+  selic_annual_ppm: number
 }
 
 /** Compound an amount for `days` calendar days at an annual rate, using business-day basis 252 (≈ days × 252/365). */
@@ -27,7 +29,7 @@ export function compound(amountMinor: number, annualRate: number, days: number):
   return Math.round(amountMinor * Math.pow(1 + annualRate, businessDays / 252))
 }
 
-/** Annual rate of a fixed-income asset (RF-28): % do CDI, prefixado, or IPCA + spread. */
+/** Annual rate of a fixed-income asset (RF-28): % do CDI, prefixado, IPCA + spread or Selic + spread (Tesouro Selic). */
 export function fixedIncomeRate(asset: Pick<Asset, 'fixed_index' | 'fixed_rate_ppm'>, idx: Indexes): number {
   const rate = (asset.fixed_rate_ppm ?? 0) / 1_000_000
   switch (asset.fixed_index) {
@@ -37,6 +39,8 @@ export function fixedIncomeRate(asset: Pick<Asset, 'fixed_index' | 'fixed_rate_p
       return rate
     case 'ipca':
       return (1 + idx.ipca_annual_ppm / 1_000_000) * (1 + rate) - 1
+    case 'selic':
+      return (1 + idx.selic_annual_ppm / 1_000_000) * (1 + rate) - 1
     default:
       return 0
   }

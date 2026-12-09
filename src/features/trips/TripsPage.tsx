@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plane, Plus, Trash2 } from 'lucide-react'
+import { CheckCircle2, ListChecks, Pencil, Plane, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Avatar } from '@/app/ProfileSwitcher'
@@ -12,8 +12,9 @@ import { repositories } from '@/data'
 import { useAllProfilesCollection, useCollection } from '@/data/hooks'
 import { useSession } from '@/data/session'
 import { MICROS } from '@/domain/fx'
-import { money, parseAmount, toInputString } from '@/domain/money'
-import type { Transaction, Trip } from '@/domain/schemas'
+import { formatMoney, money, parseAmount, toInputString } from '@/domain/money'
+import type { Transaction, Trip, TripExpense } from '@/domain/schemas'
+import { tripTotals } from '@/domain/trip'
 import { useFinance } from '@/features/finance/useFinance'
 import { useMyGroups } from '@/features/groups/useMyGroups'
 import { useEntryDialog } from '@/features/transactions/TransactionDialog'
@@ -55,7 +56,7 @@ function TripForm({ initial, onDone }: { initial?: Trip; onDone: (id?: string) =
     } else {
       const t = await repositories.trips.create(input)
       await client.invalidateQueries({ queryKey: ['trips'] })
-      toast.success('Viagem criada. Os gastos marcados com ela aparecem aqui.')
+      toast.success('Viagem criada. Planeje os gastos e efetive quando pagar.')
       onDone(t.id)
     }
   }
@@ -114,7 +115,69 @@ function TripForm({ initial, onDone }: { initial?: Trip; onDone: (id?: string) =
   )
 }
 
-/** Viagens (RF-50, RF-51, RF-58): budget in the trip currency, spending by category and by member. */
+/** Planned spending of a trip (hotel, passagens…): only a plan until efetivado. Value in the trip currency. */
+function PlannedForm({ trip, initial, onDone }: { trip: Trip; initial?: TripExpense; onDone: () => void }) {
+  const f = useFinance()
+  const client = useQueryClient()
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [amount, setAmount] = useState(initial ? toInputString(money(initial.amount_minor, trip.currency)) : '')
+  const [categoryId, setCategoryId] = useState(initial?.category_id ?? '')
+  const [date, setDate] = useState(initial?.date ?? '')
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const categories = f.categories.filter((c) => c.kind === 'expense')
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const parsed = parseAmount(amount, trip.currency)
+    const next: Record<string, string> = {}
+    if (!description.trim()) next.description = 'Descreva o gasto, por exemplo "Hotel".'
+    if (!parsed || parsed.amountMinor <= 0) next.amount = 'Informe um valor maior que zero, como 1.200,00.'
+    setErrors(next)
+    if (Object.keys(next).length || !parsed) return
+    const input = { trip_id: trip.id, description: description.trim(), amount_minor: parsed.amountMinor, category_id: categoryId || null, date: date || null }
+    if (initial) await repositories.tripExpenses.update(initial.id, input)
+    else await repositories.tripExpenses.create(input)
+    await client.invalidateQueries({ queryKey: ['tripExpenses'] })
+    toast.success(initial ? 'Gasto planejado atualizado.' : 'Gasto planejado. Efetive quando pagar.')
+    onDone()
+  }
+
+  return (
+    <form onSubmit={submit} className="grid gap-4" noValidate>
+      <Field label="Descrição" error={errors.description}>
+        {(p) => <Input {...p} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Hotel" autoFocus />}
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={`Valor previsto (${trip.currency})`} error={errors.amount}>
+          {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />}
+        </Field>
+        <Field label="Data prevista" hint="Opcional">
+          {(p) => <Input {...p} type="date" value={date} onChange={(e) => setDate(e.target.value)} />}
+        </Field>
+      </div>
+      <Field label="Categoria">
+        {(p) => (
+          <NativeSelect {...p} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <option value="">Sem categoria</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
+      </Field>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancelar
+        </Button>
+        <Button type="submit">{initial ? 'Salvar' : 'Planejar'}</Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+/** Viagens (RF-50, RF-51, RF-58): budget in the trip currency, planned spending that becomes lançamentos, real spending by category and by member. */
 export function TripsPage() {
   const me = useSession((s) => s.activeProfileId)
   const f = useFinance()
@@ -122,11 +185,14 @@ export function TripsPage() {
   const groups = useMyGroups()
   const client = useQueryClient()
   const openNew = useEntryDialog((s) => s.openNew)
+  const openEdit = useEntryDialog((s) => s.openEdit)
   const { data: allTx = [] } = useAllProfilesCollection('transactions')
   const { data: allCategories = [] } = useAllProfilesCollection('categories')
   const { data: profiles = [] } = useCollection('profiles')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const { data: allPlans = [] } = useAllProfilesCollection('tripExpenses')
   const [editing, setEditing] = useState<Trip | 'new' | null>(null)
+  const [editingPlan, setEditingPlan] = useState<TripExpense | 'new' | null>(null)
   const trip = trips.find((t) => t.id === selectedId) ?? trips[0]
 
   /** Value of a lançamento in the trip currency: same currency as is; otherwise through BRL at the date's rate. */
@@ -141,30 +207,61 @@ export function TripsPage() {
   const data = useMemo(() => {
     if (!trip) return null
     const txs = allTx.filter((t) => t.trip_id === trip.id && t.kind === 'expense').sort((a, b) => b.date.localeCompare(a.date))
-    let used = 0
-    let missing = 0
+    const values = txs.map((t) => ({ id: t.id, value: inTrip(t, trip) }))
     const byCat = new Map<string, number>()
     const byMember = new Map<string, number>()
-    for (const t of txs) {
-      const v = inTrip(t, trip)
-      if (v === null) {
-        missing++
-        continue
-      }
-      used += v
+    txs.forEach((t, i) => {
+      const v = values[i].value
+      if (v === null) return
       const cat = allCategories.find((c) => c.id === t.category_id)?.name ?? 'Sem categoria'
       byCat.set(cat, (byCat.get(cat) ?? 0) + v)
       byMember.set(t.owner_id, (byMember.get(t.owner_id) ?? 0) + v)
-    }
-    return { txs, used, missing, byCat: [...byCat].sort((a, b) => b[1] - a[1]), byMember: [...byMember].sort((a, b) => b[1] - a[1]) }
+    })
+    const plans = allPlans
+      .filter((p) => p.trip_id === trip.id)
+      .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.created_at.localeCompare(b.created_at))
+    const totals = tripTotals(trip.budget_minor, plans, values)
+    const planTx = new Set(plans.flatMap((p) => p.transaction_ids))
+    return { txs, plans, planTx, totals, byCat: [...byCat].sort((a, b) => b[1] - a[1]), byMember: [...byMember].sort((a, b) => b[1] - a[1]) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trip, allTx, allCategories, f])
+  }, [trip, allTx, allPlans, allCategories, f])
+
+  const defaultDate = (tr: Trip) => (f.today >= tr.start_date && f.today <= tr.end_date ? f.today : tr.start_date)
+
+  /** Opens the lançamento dialog filled with the plan; on save, links the created lançamentos to it. */
+  function effect(tr: Trip, p: TripExpense) {
+    openNew(
+      {
+        kind: 'expense',
+        description: p.description,
+        amount_minor: p.amount_minor,
+        currency: tr.currency,
+        category_id: p.category_id,
+        trip_id: tr.id,
+        group_id: tr.group_id,
+        date: p.date ?? defaultDate(tr),
+      },
+      `Efetivar: ${p.description}`,
+      async (rows) => {
+        await repositories.tripExpenses.update(p.id, { transaction_ids: rows.map((r) => r.id) })
+        await client.invalidateQueries({ queryKey: ['tripExpenses'] })
+      },
+    )
+  }
+
+  async function removePlan(p: TripExpense) {
+    await repositories.tripExpenses.remove(p.id)
+    await client.invalidateQueries({ queryKey: ['tripExpenses'] })
+    toast.success(p.transaction_ids.length ? 'Planejamento excluído. O lançamento continua.' : 'Gasto planejado excluído.')
+  }
 
   async function removeTrip(t: Trip) {
     const linked = allTx.filter((x) => x.trip_id === t.id && x.owner_id === me)
     for (const x of linked) await repositories.transactions.update(x.id, { trip_id: null })
+    const plans = allPlans.filter((p) => p.trip_id === t.id && p.owner_id === me)
+    await repositories.tripExpenses.removeMany(plans.map((p) => p.id))
     await repositories.trips.remove(t.id)
-    await Promise.all([client.invalidateQueries({ queryKey: ['trips'] }), client.invalidateQueries({ queryKey: ['transactions'] })])
+    await Promise.all(['trips', 'transactions', 'tripExpenses'].map((k) => client.invalidateQueries({ queryKey: [k] })))
     setSelectedId(null)
     toast.success('Viagem excluída. Os gastos continuam nos lançamentos.')
   }
@@ -225,21 +322,16 @@ export function TripsPage() {
                     {trip.group_id && ` · ${groups.find((g) => g.id === trip.group_id)?.name ?? 'Grupo'}`}
                   </p>
                 </div>
+                <Button onClick={() => setEditingPlan('new')}>
+                  <ListChecks aria-hidden /> Planejar gasto
+                </Button>
                 <Button
+                  variant="outline"
                   onClick={() =>
-                    openNew(
-                      {
-                        kind: 'expense',
-                        trip_id: trip.id,
-                        group_id: trip.group_id,
-                        currency: trip.currency,
-                        date: f.today >= trip.start_date && f.today <= trip.end_date ? f.today : trip.start_date,
-                      },
-                      `Gasto em ${trip.name}`,
-                    )
+                    openNew({ kind: 'expense', trip_id: trip.id, group_id: trip.group_id, currency: trip.currency, date: defaultDate(trip) }, `Gasto em ${trip.name}`)
                   }
                 >
-                  <Plus aria-hidden /> Gasto da viagem
+                  <Plus aria-hidden /> Lançar gasto
                 </Button>
                 {trip.owner_id === me && (
                   <span className="flex">
@@ -253,23 +345,98 @@ export function TripsPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <Stat label="Gasto até agora">
-                  <Amount minor={data.used} currency={trip.currency} />
-                </Stat>
-                <Stat label="Orçamento" foot={trip.budget_minor > 0 ? `${Math.round((data.used / trip.budget_minor) * 100)}% usado` : 'não definido'}>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Stat label="Orçamento" foot={trip.budget_minor > 0 ? `${Math.round((data.totals.spent / trip.budget_minor) * 100)}% usado` : 'não definido'}>
                   <Amount minor={trip.budget_minor} currency={trip.currency} />
                 </Stat>
-                <Stat label="Sobra">
-                  <Amount minor={trip.budget_minor - data.used} currency={trip.currency} />
+                <Stat label="Gasto até agora" foot={data.totals.unplanned > 0 ? <>fora do plano: <Amount minor={data.totals.unplanned} currency={trip.currency} /></> : undefined}>
+                  <Amount minor={data.totals.spent} currency={trip.currency} />
+                </Stat>
+                <Stat label="A efetivar" foot={data.plans.length ? `planejado: ${formatMoney(money(data.totals.planned, trip.currency))}` : 'nada planejado'}>
+                  <Amount minor={data.totals.pending} currency={trip.currency} />
+                </Stat>
+                <Stat label="Sobra" foot={data.totals.pending > 0 ? 'depois do que falta efetivar' : undefined}>
+                  <Amount minor={data.totals.left} currency={trip.currency} />
                 </Stat>
               </div>
-              {trip.budget_minor > 0 && <ProgressBar value={data.used} max={trip.budget_minor} over={data.used > trip.budget_minor} />}
-              {data.missing > 0 && (
+              {trip.budget_minor > 0 && (
+                <ProgressBar value={data.totals.spent + data.totals.pending} max={trip.budget_minor} over={data.totals.left < 0} />
+              )}
+              {data.totals.missing > 0 && (
                 <p className="text-sm text-muted-foreground">
-                  {data.missing} {data.missing === 1 ? 'gasto ficou' : 'gastos ficaram'} fora do total por falta de cotação do {trip.currency}. Informe em Configurações.
+                  {data.totals.missing} {data.totals.missing === 1 ? 'gasto ficou' : 'gastos ficaram'} fora do total por falta de cotação do {trip.currency}. Informe em Configurações.
                 </p>
               )}
+
+              <Panel title="Gastos planejados">
+                {data.plans.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Liste o que a viagem vai custar (passagens, hotel, passeios). Os planejados não mexem no saldo; ao pagar, use "Efetivar" para virar lançamento.
+                  </p>
+                ) : (
+                  <ul className="divide-y">
+                    {data.plans.map((p) => {
+                      const st = data.totals.items.get(p.id)
+                      const mine = p.owner_id === me
+                      const cat = allCategories.find((c) => c.id === p.category_id)?.name
+                      const who = trip.group_id ? profiles.find((x) => x.id === p.owner_id)?.name : undefined
+                      const linked = st?.done ? allTx.find((t) => p.transaction_ids.includes(t.id)) : undefined
+                      return (
+                        <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                          <span className="tabular w-12 text-muted-foreground">{p.date ? shortDate(p.date) : '—'}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium">
+                              {p.description}
+                              {st?.done && (
+                                <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-normal text-primary">
+                                  <CheckCircle2 className="size-3" aria-hidden /> Efetivado
+                                </span>
+                              )}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">{[cat ?? 'Sem categoria', who].filter(Boolean).join(' · ')}</span>
+                          </span>
+                          <span className="text-right">
+                            {st?.done && st.actual !== null ? (
+                              <>
+                                <Amount minor={st.actual} currency={trip.currency} className="font-medium" />
+                                {st.actual !== p.amount_minor && (
+                                  <span className="block text-xs text-muted-foreground">
+                                    previsto <Amount minor={p.amount_minor} currency={trip.currency} />
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <Amount minor={p.amount_minor} currency={trip.currency} className={cn('font-medium', !st?.done && 'text-muted-foreground')} />
+                            )}
+                          </span>
+                          {mine && (
+                            <span className="flex items-center">
+                              {st?.done ? (
+                                linked &&
+                                linked.owner_id === me && (
+                                  <Button variant="ghost" size="sm" onClick={() => openEdit(linked)}>
+                                    Ver lançamento
+                                  </Button>
+                                )
+                              ) : (
+                                <Button variant="outline" size="sm" aria-label={`Efetivar ${p.description}`} onClick={() => effect(trip, p)}>
+                                  Efetivar
+                                </Button>
+                              )}
+                              <Button variant="ghost" size="icon" aria-label={`Editar planejado ${p.description}`} onClick={() => setEditingPlan(p)}>
+                                <Pencil />
+                              </Button>
+                              <Button variant="ghost" size="icon" aria-label={`Excluir planejado ${p.description}`} onClick={() => removePlan(p)}>
+                                <Trash2 />
+                              </Button>
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Panel>
 
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <Panel title="Por categoria">
@@ -306,9 +473,9 @@ export function TripsPage() {
                 </Panel>
               </div>
 
-              <Panel title="Gastos da viagem">
+              <Panel title="Lançamentos da viagem">
                 {data.txs.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Use "Gasto da viagem" ou marque um lançamento com esta viagem em "Mais opções".</p>
+                  <p className="text-sm text-muted-foreground">Nada lançado ainda. Efetive um gasto planejado, use "Lançar gasto" ou marque um lançamento com esta viagem em "Mais opções".</p>
                 ) : (
                   <ul className="divide-y">
                     {data.txs.map((t) => (
@@ -316,7 +483,9 @@ export function TripsPage() {
                         <span className="tabular w-12 text-muted-foreground">{shortDate(t.date)}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{t.description}</span>
-                          <span className="block text-xs text-muted-foreground">{profiles.find((p) => p.id === t.owner_id)?.name}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {[profiles.find((p) => p.id === t.owner_id)?.name, data.planTx.has(t.id) ? 'do planejado' : 'fora do plano'].filter(Boolean).join(" · ")}
+                          </span>
                         </span>
                         <span className="text-right">
                           <Amount minor={t.amount_minor} currency={t.currency} className="font-medium" />
@@ -350,6 +519,15 @@ export function TripsPage() {
               }}
             />
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={editingPlan !== null} onOpenChange={(o) => !o && setEditingPlan(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editingPlan === 'new' ? 'Planejar gasto' : 'Editar gasto planejado'}</DialogTitle>
+            <DialogDescription>Fica só no plano da viagem, sem mexer no saldo, até você efetivar.</DialogDescription>
+          </DialogHeader>
+          {editingPlan !== null && trip && <PlannedForm trip={trip} initial={editingPlan === 'new' ? undefined : editingPlan} onDone={() => setEditingPlan(null)} />}
         </DialogContent>
       </Dialog>
     </div>

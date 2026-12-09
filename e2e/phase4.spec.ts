@@ -92,9 +92,22 @@ test.describe('Viagens', () => {
     await expect(d).toBeHidden()
     await expect(page.getByRole('heading', { name: 'Lisboa' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Gasto da viagem' }).click()
+    // Planned: counts against the budget, but not as spent.
+    await page.getByRole('button', { name: 'Planejar gasto' }).click()
+    const p = page.getByRole('dialog')
+    await p.getByLabel('Descrição').fill('Hotel')
+    await p.getByLabel('Valor previsto (EUR)').fill('450,00')
+    await p.getByRole('button', { name: 'Planejar', exact: true }).click()
+    await expect(p).toBeHidden()
+    const aEfetivar = page.getByText('A efetivar', { exact: true }).locator('xpath=..')
+    await expect(aEfetivar).toContainText('450,00')
+    await expect(page.getByText('0% usado')).toBeVisible()
+
+    // Efetivar: the lançamento form comes filled; the real value replaces the planned one.
+    await page.getByRole('button', { name: 'Efetivar Hotel' }).click()
     const e = page.getByRole('dialog')
-    await e.getByLabel('Descrição').fill('Hotel')
+    await expect(e.getByLabel('Descrição')).toHaveValue('Hotel')
+    await expect(e.getByLabel('Valor (EUR)')).toHaveValue('450,00')
     await e.getByLabel('Valor (EUR)').fill('400,00')
     await e.getByLabel('1 EUR em R$').fill('6,00')
     await e.getByLabel('Categoria').selectOption({ label: 'Viagens' })
@@ -102,7 +115,9 @@ test.describe('Viagens', () => {
     await expect(e).toBeHidden()
 
     await expect(page.getByText('40% usado')).toBeVisible()
-    await expect(page.getByText('Hotel')).toBeVisible()
+    await expect(page.getByText('Efetivado')).toBeVisible()
+    await expect(aEfetivar).toContainText('0,00')
+    await expect(page.getByText('do planejado')).toBeVisible()
     await expect(page.getByText('R$ 2.400,00').first()).toBeVisible()
     const sobra = page.getByText('Sobra', { exact: true }).locator('xpath=..')
     await expect(sobra).toContainText('600,00')

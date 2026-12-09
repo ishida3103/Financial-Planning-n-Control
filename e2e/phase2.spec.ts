@@ -124,3 +124,90 @@ test.describe('Painel e relatórios com dados reais', () => {
     done()
   })
 })
+
+test.describe('Painel — renda comprometida', () => {
+  test('mostra o comprometido do próximo mês e a % da renda', async ({ page }) => {
+    const done = watchErrors(page)
+    await startWithProfile(page) // renda do perfil: 12.000,00
+    await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
+    await page.goto('/cartoes')
+    await page.getByRole('button', { name: 'Cadastrar cartão' }).click()
+    const c = page.getByRole('dialog')
+    await c.getByLabel('Nome').fill('Inter Black')
+    await c.getByLabel('Limite').fill('5.000,00')
+    await c.getByLabel('Dia do fechamento').selectOption('5')
+    await c.getByRole('button', { name: 'Criar cartão' }).click()
+    await expect(c).toBeHidden()
+
+    const recurrence = async (description: string, value: string, start: string, card?: string) => {
+      await page.goto('/recorrencias')
+      await page.getByRole('button', { name: 'Nova recorrência' }).click()
+      const d = page.getByRole('dialog')
+      await d.getByLabel('Descrição').fill(description)
+      await d.getByLabel('Valor').fill(value)
+      if (card) await d.getByLabel('Pago com').selectOption({ label: card })
+      await d.getByLabel('Primeira vez em').fill(start)
+      await d.getByRole('button', { name: 'Criar recorrência' }).click()
+      await expect(d).toBeHidden()
+    }
+    await recurrence('Aluguel', '3.000,00', '2027-01-10')
+    // dia 10 passa do fechamento (5): a cobrança de 10/12 cai na fatura de janeiro
+    await recurrence('Academia', '600,00', '2026-12-10', 'Inter Black')
+
+    await page.goto('/')
+    const card = page.getByRole('region', { name: /Já comprometido em janeiro/ })
+    await expect(card).toContainText('3.600,00')
+    await expect(card).toContainText('30%')
+    await expect(card.getByRole('meter')).toHaveAttribute('aria-valuenow', '30')
+    await expect(card.getByRole('link', { name: /Faturas de cartão/ })).toContainText('600,00')
+    await expect(card.getByRole('link', { name: /Contas e recorrências/ })).toContainText('3.000,00')
+    await expect(card).toContainText('renda mensal do perfil')
+    await card.screenshot({ path: 'test-results/commitment-card.png' })
+    await expectNoA11yViolations(page)
+    done()
+  })
+})
+
+test.describe('Orçamento — copiar valores para', () => {
+  test('copia o orçamento do mês para os próximos 3 meses e avisa ao terminar', async ({ page }) => {
+    const done = watchErrors(page)
+    await startWithProfile(page)
+    await createAccount(page, { name: 'Inter corrente', balance: '2.000,00' })
+    await page.goto('/orcamento')
+    const copy = page.getByRole('button', { name: /Copiar valores para/ })
+    await expect(copy).toBeDisabled() // nada planejado ainda
+    for (const [cat, value] of [['Mercado', '1.500,00'], ['Transporte', '400,00']]) {
+      const input = page.getByLabel(`Planejado para ${cat}`)
+      await input.fill(value)
+      await input.press('Enter')
+    }
+    await expect(copy).toBeEnabled()
+    // um valor diferente já em fevereiro é substituído
+    await page.getByRole('button', { name: 'Próximo mês' }).click()
+    await page.getByRole('button', { name: 'Próximo mês' }).click()
+    const feb = page.getByLabel('Planejado para Mercado')
+    await feb.fill('900,00')
+    await feb.press('Enter')
+    await page.getByRole('button', { name: 'Mês anterior' }).click()
+    await page.getByRole('button', { name: 'Mês anterior' }).click()
+
+    await copy.click()
+    const menu = page.getByRole('menu')
+    // em dezembro não sobra mês no ano atual
+    await expect(menu.getByRole('menuitem', { name: /O ano atual/ })).toHaveAttribute('aria-disabled', 'true')
+    await expect(menu.getByRole('menuitem', { name: /Próximos 6 meses/ })).toContainText('jan/27 a jun/27')
+    await page.screenshot({ path: 'test-results/budget-copy-menu.png' })
+    await menu.getByRole('menuitem', { name: /Próximos 3 meses/ }).click()
+    await expect(page.getByText('Orçamento de dezembro copiado para 3 meses (jan/27 a mar/27).')).toBeVisible()
+
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'Próximo mês' }).click()
+      await expect(page.getByLabel('Planejado para Mercado')).toHaveValue('1500,00')
+      await expect(page.getByLabel('Planejado para Transporte')).toHaveValue('400,00')
+    }
+    await page.getByRole('button', { name: 'Próximo mês' }).click() // abril: fora do intervalo
+    await expect(page.getByLabel('Planejado para Mercado')).toHaveValue('')
+    await expectNoA11yViolations(page)
+    done()
+  })
+})

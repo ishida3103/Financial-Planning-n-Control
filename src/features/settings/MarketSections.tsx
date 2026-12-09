@@ -9,7 +9,14 @@ import { repositories } from '@/data'
 import { useCollection } from '@/data/hooks'
 import { todayIso } from '@/domain/dates'
 import { formatRate, MICROS, parseRate } from '@/domain/fx'
+import { bcbPatch, type IndexKey } from '@/domain/indexes'
+import type { Settings } from '@/domain/schemas'
 import { useFinance } from '@/features/finance/useFinance'
+import { shortDate } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { format, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { fetchBcbIndexes } from './bcb'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'ARS', 'CLP', 'JPY']
 
@@ -133,52 +140,120 @@ export function FxSection({ Section }: { Section: (p: { id: string; title: strin
   )
 }
 
+const INDEX_NAME: Record<IndexKey, string> = { selic: 'Selic', cdi: 'CDI', ipca: 'IPCA' }
+const refLabel = (key: IndexKey, date: string) => (key === 'ipca' ? `${format(parseISO(date), 'MMM/yy', { locale: ptBR })} (12 meses)` : shortDate(date))
+
 export function IndexesSection({ Section }: { Section: (p: { id: string; title: string; description: string; children: ReactNode }) => ReactNode }) {
   const f = useFinance()
-  const client = useQueryClient()
-  const [cdi, setCdi] = useState(pctToText(f.settings.cdi_annual_ppm))
-  const [ipca, setIpca] = useState(pctToText(f.settings.ipca_annual_ppm))
-  const [token, setToken] = useState(f.settings.brapi_token)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    const c = textToPpm(cdi)
-    const i = textToPpm(ipca)
-    const next: Record<string, string> = {}
-    if (c === null) next.cdi = 'Use um percentual como 10,65.'
-    if (i === null) next.ipca = 'Use um percentual como 4,5.'
-    setErrors(next)
-    if (c === null || i === null) return
-    const patch = { cdi_annual_ppm: c, ipca_annual_ppm: i, brapi_token: token.trim() }
-    if (f.settingsRow) await repositories.settings.update(f.settingsRow.id, patch)
-    else await repositories.settings.create(patch)
-    await client.invalidateQueries({ queryKey: ['settings'] })
-    toast.success('Índices salvos.')
-  }
-
+  // Remount the form when the values change outside it (daily Banco Central refresh).
+  const key = `${f.settings.indexes_source}-${f.settings.indexes_fetched_on}-${f.settings.cdi_annual_ppm}-${f.settings.selic_annual_ppm}-${f.settings.ipca_annual_ppm}`
   return (
     <Section
       id="indices"
       title="Índices e cotações de ativos"
-      description="Usados para estimar a renda fixa (CDI, IPCA) e atualizar preços de ações e FIIs."
+      description="Usados para estimar a renda fixa (Selic, CDI, IPCA) e atualizar preços de ações e FIIs."
     >
-      <form onSubmit={save} className="grid gap-4 sm:max-w-lg" noValidate>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="CDI ao ano (%)" error={errors.cdi}>
-            {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={cdi} onChange={(e) => setCdi(e.target.value)} />}
-          </Field>
-          <Field label="IPCA ao ano (%)" error={errors.ipca}>
-            {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={ipca} onChange={(e) => setIpca(e.target.value)} />}
-          </Field>
-        </div>
-        <Field label="Token da brapi (opcional)" hint="Grátis em brapi.dev. Sem ele, os preços de ações e FIIs são informados à mão.">
-          {(p) => <Input {...p} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} />}
-        </Field>
-        <Button type="submit" className="justify-self-start">
-          Salvar índices
-        </Button>
-      </form>
+      <IndexesForm key={key} />
     </Section>
+  )
+}
+
+function IndexesForm() {
+  const f = useFinance()
+  const client = useQueryClient()
+  const s = f.settings
+  const [selic, setSelic] = useState(pctToText(s.selic_annual_ppm))
+  const [cdi, setCdi] = useState(pctToText(s.cdi_annual_ppm))
+  const [ipca, setIpca] = useState(pctToText(s.ipca_annual_ppm))
+  const [token, setToken] = useState(s.brapi_token)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [fetching, setFetching] = useState(false)
+
+  async function persist(patch: Partial<Settings>) {
+    if (f.settingsRow) await repositories.settings.update(f.settingsRow.id, patch)
+    else await repositories.settings.create(patch)
+    await client.invalidateQueries({ queryKey: ['settings'] })
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const values = { selic: textToPpm(selic), cdi: textToPpm(cdi), ipca: textToPpm(ipca) }
+    const next: Record<string, string> = {}
+    if (values.selic === null) next.selic = 'Use um percentual como 13,75.'
+    if (values.cdi === null) next.cdi = 'Use um percentual como 10,65.'
+    if (values.ipca === null) next.ipca = 'Use um percentual como 4,5.'
+    setErrors(next)
+    if (values.selic === null || values.cdi === null || values.ipca === null) return
+    const typed = values.selic !== s.selic_annual_ppm || values.cdi !== s.cdi_annual_ppm || values.ipca !== s.ipca_annual_ppm
+    await persist({
+      selic_annual_ppm: values.selic,
+      cdi_annual_ppm: values.cdi,
+      ipca_annual_ppm: values.ipca,
+      brapi_token: token.trim(),
+      // A value typed by hand wins: stop the daily Banco Central refresh until the user asks for it again.
+      ...(typed ? { indexes_source: 'manual' as const, indexes_ref: null } : {}),
+    })
+    toast.success('Índices salvos.')
+  }
+
+  async function fetchFromBcb() {
+    setFetching(true)
+    try {
+      const { readings, failed } = await fetchBcbIndexes()
+      if (!Object.keys(readings).length) {
+        toast.error('O Banco Central não respondeu. Os valores atuais foram mantidos; tente de novo mais tarde.')
+        return
+      }
+      await persist(bcbPatch(s, readings, f.today))
+      const got = (Object.keys(readings) as IndexKey[]).map((k) => `${INDEX_NAME[k]} ${pctToText(readings[k]!.ppm)}%`).join(', ')
+      if (failed.length) toast.warning(`Atualizado: ${got}. Sem resposta para ${failed.map((k) => INDEX_NAME[k]).join(', ')}; o valor anterior foi mantido.`)
+      else toast.success(`Índices do Banco Central: ${got}.`)
+    } finally {
+      setFetching(false)
+    }
+  }
+
+  const ref = s.indexes_ref
+  return (
+    <form onSubmit={save} className="grid gap-4 sm:max-w-lg" noValidate>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Selic ao ano (%)" error={errors.selic}>
+          {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={selic} onChange={(e) => setSelic(e.target.value)} />}
+        </Field>
+        <Field label="CDI ao ano (%)" error={errors.cdi}>
+          {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={cdi} onChange={(e) => setCdi(e.target.value)} />}
+        </Field>
+        <Field label="IPCA ao ano (%)" error={errors.ipca}>
+          {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={ipca} onChange={(e) => setIpca(e.target.value)} />}
+        </Field>
+      </div>
+      <div className="-mt-1 flex flex-col items-start gap-1">
+        <Button type="button" variant="outline" onClick={fetchFromBcb} disabled={fetching}>
+          <RefreshCw className={cn(fetching && 'animate-spin')} aria-hidden /> {fetching ? 'Buscando...' : 'Buscar do Banco Central'}
+        </Button>
+        <p className="text-xs text-muted-foreground" aria-live="polite">
+          {s.indexes_source === 'bcb' && s.indexes_fetched_on ? (
+            <>
+              Banco Central, atualizado em {shortDate(s.indexes_fetched_on)} e de novo a cada dia que você abrir o app
+              {ref && (
+                <>
+                  {' '}
+                  · {(['selic', 'cdi', 'ipca'] as const).filter((k) => ref[k]).map((k) => `${INDEX_NAME[k]} de ${refLabel(k, ref[k]!)}`).join(', ')}
+                </>
+              )}
+              .
+            </>
+          ) : (
+            'Valores informados à mão. Buscar no Banco Central passa a atualizá-los todo dia; editar um valor volta para o modo manual.'
+          )}
+        </p>
+      </div>
+      <Field label="Token da brapi (opcional)" hint="Grátis em brapi.dev. Sem ele, os preços de ações e FIIs são informados à mão.">
+        {(p) => <Input {...p} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" spellCheck={false} />}
+      </Field>
+      <Button type="submit" className="justify-self-start">
+        Salvar índices
+      </Button>
+    </form>
   )
 }

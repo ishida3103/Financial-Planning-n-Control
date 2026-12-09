@@ -4,6 +4,7 @@ import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { StorageWarning } from './StorageWarning'
 import { useRecurrenceSync } from '@/features/finance/useRecurrenceSync'
+import { useIndexesSync } from '@/features/settings/useIndexesSync'
 import { TransactionDialog } from '@/features/transactions/TransactionDialog'
 
 function NavEntry({ item }: { item: NavItem }) {
@@ -27,6 +28,7 @@ function NavEntry({ item }: { item: NavItem }) {
 
 export function AppShell() {
   useRecurrenceSync()
+  useIndexesSync()
   return (
     <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[232px_1fr]">
       <a

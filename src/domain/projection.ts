@@ -9,6 +9,8 @@ export interface MonthInputs {
   income: number
   /** Committed expenses: recurring, planned, card installments and debt installments. */
   committed: number
+  /** Where `committed` comes from: card invoices, bills paid from accounts (planned and recurring) and debt installments. */
+  parts?: { cards: number; bills: number; debts: number }
   /** Budget planned for the month (0 when none): spending is at least the budget. */
   budget: number
 }

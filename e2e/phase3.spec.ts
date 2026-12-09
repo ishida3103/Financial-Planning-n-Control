@@ -137,3 +137,49 @@ test.describe('Financiamentos', () => {
     done()
   })
 })
+
+test.describe('Índices do Banco Central', () => {
+  const SERIES: Record<string, unknown> = {
+    '432': [{ data: '09/12/2026', valor: '13.75' }],
+    '4389': [{ data: '08/12/2026', valor: '13.65' }],
+    '13522': [{ data: '01/10/2026', valor: '4.63' }],
+  }
+
+  test('busca Selic, CDI e IPCA, mostra a origem e editar à mão volta para o modo manual', async ({ page }) => {
+    const done = watchErrors(page)
+    await page.route('https://api.bcb.gov.br/**', (route) => {
+      const serie = /bcdata\.sgs\.(\d+)/.exec(route.request().url())?.[1] ?? ''
+      return route.fulfill({ json: SERIES[serie] ?? [], headers: { 'access-control-allow-origin': '*' } })
+    })
+    await startWithProfile(page)
+    await page.goto('/configuracoes')
+    await page.getByRole('button', { name: 'Buscar do Banco Central' }).click()
+    await expect(page.getByText('Índices do Banco Central: Selic 13,75%, CDI 13,65%, IPCA 4,63%.')).toBeVisible()
+    await expect(page.getByLabel('Selic ao ano (%)')).toHaveValue('13,75')
+    await expect(page.getByLabel('CDI ao ano (%)')).toHaveValue('13,65')
+    await expect(page.getByLabel('IPCA ao ano (%)')).toHaveValue('4,63')
+    await expect(page.getByText(/Banco Central, atualizado em .* · Selic de 09\/12, CDI de 08\/12, IPCA de out\/26 \(12 meses\)/)).toBeVisible()
+    await expectNoA11yViolations(page)
+
+    // valores persistem
+    await page.reload()
+    await expect(page.getByLabel('CDI ao ano (%)')).toHaveValue('13,65')
+
+    // digitar um valor à mão desliga a atualização automática
+    await page.getByLabel('CDI ao ano (%)').fill('12,00')
+    await page.getByRole('button', { name: 'Salvar índices' }).click()
+    await expect(page.getByText(/Valores informados à mão/)).toBeVisible()
+    done()
+  })
+
+  test('Banco Central fora do ar: avisa e mantém os valores', async ({ page }) => {
+    await page.route('https://api.bcb.gov.br/**', (route) => route.abort('failed'))
+    await startWithProfile(page)
+    await page.goto('/configuracoes')
+    const cdi = await page.getByLabel('CDI ao ano (%)').inputValue()
+    await page.getByRole('button', { name: 'Buscar do Banco Central' }).click()
+    await expect(page.getByText(/O Banco Central não respondeu/)).toBeVisible()
+    await expect(page.getByLabel('CDI ao ano (%)')).toHaveValue(cdi)
+    await expect(page.getByText(/Valores informados à mão/)).toBeVisible()
+  })
+})

@@ -46,10 +46,12 @@ export interface TransactionDefaults {
 export function TransactionForm({
   initial,
   defaults,
+  onSaved,
   onDone,
 }: {
   initial?: Transaction
   defaults?: TransactionDefaults
+  onSaved?: (rows: Transaction[]) => void | Promise<void>
   onDone: () => void
 }) {
   const f = useFinance()
@@ -59,7 +61,7 @@ export function TransactionForm({
   const seed = { ...defaults, ...initial }
   const [kind, setKind] = useState<TransactionKind>(seed.kind ?? 'expense')
   const [description, setDescription] = useState(seed.description ?? '')
-  const [amount, setAmount] = useState(seed.amount_minor ? toInputString(money(seed.amount_minor, initial?.currency ?? 'BRL')) : '')
+  const [amount, setAmount] = useState(seed.amount_minor ? toInputString(money(seed.amount_minor, initial?.currency ?? defaults?.currency ?? 'BRL')) : '')
   const [date, setDate] = useState(seed.date ?? todayIso())
   const [planned, setPlanned] = useState((initial?.status ?? defaults?.status) === 'planned')
   const [source, setSource] = useState(
@@ -191,7 +193,7 @@ export function TransactionForm({
         toast.success('Lançamento atualizado.')
       } else if (card && installments > 1) {
         const series = crypto.randomUUID()
-        await repositories.transactions.createMany(
+        const rows = await repositories.transactions.createMany(
           splitInstallments(parsed.amountMinor, installments, firstInvoice!).map((p) => ({
             ...common,
             description: `${common.description} (${p.number}/${installments})`,
@@ -200,9 +202,11 @@ export function TransactionForm({
             installment: { series_id: series, number: p.number, total: installments },
           })),
         )
+        await onSaved?.(rows)
         toast.success(`Compra lançada em ${installments} parcelas.`)
       } else {
-        await repositories.transactions.create({ ...common, amount_minor: parsed.amountMinor, invoice_month: card ? firstInvoice : common.invoice_month })
+        const row = await repositories.transactions.create({ ...common, amount_minor: parsed.amountMinor, invoice_month: card ? firstInvoice : common.invoice_month })
+        await onSaved?.([row])
         toast.success(kind === 'transfer' ? 'Transferência registrada.' : kind === 'income' ? 'Ganho lançado.' : 'Gasto lançado.')
       }
       await client.invalidateQueries({ queryKey: ['transactions'] })

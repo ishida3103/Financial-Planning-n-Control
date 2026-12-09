@@ -1,18 +1,27 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Copy } from 'lucide-react'
+import { ChevronDown, Copy, CopyPlus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useUi } from '@/app/ui-state'
 import { CategoryIcon } from '@/components/category-icon'
 import { Amount, EmptyState, MonthStepper, PageHeader, ProgressBar, Stat } from '@/components/page'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { repositories } from '@/data'
+import { copyTargets, planBudgetCopy, type CopySpan } from '@/domain/budget-copy'
 import { shiftMonth, toMonth } from '@/domain/dates'
 import { money, parseAmount, toInputString } from '@/domain/money'
 import { budgetsOf, flowByCategory } from '@/domain/plan'
 import { usePlan } from '@/features/finance/usePlan'
-import { monthLabel } from '@/lib/format'
+import { monthLabel, monthShort } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 function PlannedInput({ value, label, onSave }: { value: number; label: string; onSave: (minor: number) => Promise<void> }) {
@@ -38,6 +47,16 @@ function PlannedInput({ value, label, onSave }: { value: number; label: string; 
     />
   )
 }
+
+const COPY_OPTIONS: { span: CopySpan; label: string }[] = [
+  { span: 'next', label: 'Próximo mês' },
+  { span: 'next3', label: 'Próximos 3 meses' },
+  { span: 'next6', label: 'Próximos 6 meses' },
+  { span: 'year', label: 'O ano atual' },
+]
+
+/** "jan/27" or "jan/27 a jun/27": the months a copy reaches. */
+const rangeLabel = (months: string[]) => (months.length === 1 ? monthShort(months[0]) : `${monthShort(months[0])} a ${monthShort(months[months.length - 1])}`)
 
 /** Monthly budget by category (RF-31) with planned × real (RF-15). */
 export function BudgetPage() {
@@ -82,17 +101,67 @@ export function BudgetPage() {
     toast.success(`Orçamento de ${monthLabel(prev).toLowerCase()} copiado.`)
   }
 
+  const sourceBudgets = budgets.filter((b) => b.month === month && b.planned_minor > 0)
+  const [copying, setCopying] = useState(false)
+
+  async function copyTo(span: CopySpan) {
+    const targets = copyTargets(month, span)
+    if (!targets.length || !sourceBudgets.length) return
+    setCopying(true)
+    try {
+      const plan = planBudgetCopy(budgets, month, targets)
+      await repositories.budgets.removeMany(plan.remove)
+      await repositories.budgets.createMany(plan.create)
+      await client.invalidateQueries({ queryKey: ['budgets'] })
+      const source = monthLabel(month).split(' ')[0].toLowerCase()
+      toast.success(
+        targets.length === 1
+          ? `Orçamento de ${source} copiado para ${monthLabel(targets[0]).toLowerCase()}.`
+          : `Orçamento de ${source} copiado para ${targets.length} meses (${rangeLabel(targets)}).`,
+      )
+    } catch {
+      toast.error('Não foi possível copiar o orçamento. Tente de novo.')
+    } finally {
+      setCopying(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Orçamento"
         description="Quanto você planeja gastar em cada categoria. Subcategorias somam na categoria-mãe; compras no cartão contam no mês da fatura."
         actions={
-          prevBudgets.length > 0 && (
-            <Button variant="outline" onClick={copyPrevious}>
-              <Copy aria-hidden /> Copiar de {monthLabel(prev).split(' ')[0].toLowerCase()}
-            </Button>
-          )
+          <>
+            {prevBudgets.length > 0 && (
+              <Button variant="outline" onClick={copyPrevious}>
+                <Copy aria-hidden /> Copiar de {monthLabel(prev).split(' ')[0].toLowerCase()}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" />}
+                disabled={sourceBudgets.length === 0 || copying}
+                title={sourceBudgets.length === 0 ? 'Planeje ao menos uma categoria neste mês para copiar' : undefined}
+              >
+                <CopyPlus aria-hidden /> Copiar valores para... <ChevronDown aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Substitui o orçamento dos meses escolhidos</DropdownMenuLabel>
+                  {COPY_OPTIONS.map((o) => {
+                    const targets = copyTargets(month, o.span)
+                    return (
+                      <DropdownMenuItem key={o.span} disabled={targets.length === 0} onClick={() => copyTo(o.span)}>
+                        <span className="flex-1">{o.label}</span>
+                        <span className="tabular text-xs text-muted-foreground">{targets.length ? rangeLabel(targets) : 'sem meses restantes'}</span>
+                      </DropdownMenuItem>
+                    )
+                  })}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       />
       <MonthStepper />

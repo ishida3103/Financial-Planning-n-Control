@@ -20,6 +20,7 @@ import {
   SettingsSchema,
   ScenarioSchema,
   TransactionSchema,
+  TripExpenseSchema,
   TripSchema,
   WishItemSchema,
   WishListSchema,
@@ -52,6 +53,7 @@ export const repositories = {
   wishItems: createLocalRepository({ ...owned, collection: 'wish_items', schema: WishItemSchema }),
   scenarios: createLocalRepository({ ...owned, collection: 'scenarios', schema: ScenarioSchema }),
   trips: createLocalRepository({ ...owned, collection: 'trips', schema: TripSchema }),
+  tripExpenses: createLocalRepository({ ...owned, collection: 'trip_expenses', schema: TripExpenseSchema }),
   settings: createLocalRepository({ ...owned, collection: 'settings', schema: SettingsSchema }),
   importProfiles: createLocalRepository({ ...owned, collection: 'import_profiles', schema: ImportProfileSchema }),
 }

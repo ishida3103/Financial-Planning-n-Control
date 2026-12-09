@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useCollectionMutations } from '@/data/hooks'
+import { projectedCardCharges } from '@/domain/card-forecast'
 import { shiftMonth } from '@/domain/dates'
 import { cardUsedLimit, invoiceClosingDate, invoiceDueDate, invoiceMonthFor, invoiceSummary } from '@/domain/ledger'
 import { money, parseAmount, toInputString } from '@/domain/money'
@@ -15,6 +16,13 @@ import { useFinance, type Finance } from '@/features/finance/useFinance'
 import { useEntryDialog } from '@/features/transactions/TransactionDialog'
 import { monthLabel, shortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+
+/** How many invoices ahead recurring charges are forecast. */
+const FORECAST_INVOICES = 12
+
+function PlannedTag() {
+  return <span className="ml-2 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">Previsto</span>
+}
 
 const BANKS = ['Inter', 'C6 Bank', 'BTG Pactual', 'XP', 'Itaú', 'Bradesco', 'Santander', 'Banco do Brasil', 'Nubank', 'Caixa']
 
@@ -131,11 +139,30 @@ function CardPanel({ card, f, onEdit }: { card: Card; f: Finance; onEdit: () => 
   const current = invoiceMonthFor(card, f.today)
   const [selected, setSelected] = useState(current)
   const used = cardUsedLimit(card.id, f.transactions)
-  const invoiceMonths = [...new Set([shiftMonth(current, -1), current, ...f.transactions.filter((t) => t.card_id === card.id && t.invoice_month).map((t) => t.invoice_month!)])]
+  // Recurring charges not materialized yet still belong to their future invoices (by closing day).
+  const forecast = projectedCardCharges(card, f.recurrences, f.transactions, f.today, shiftMonth(current, FORECAST_INVOICES - 1))
+  const forecastOf = (m: string) => forecast.filter((p) => p.invoice_month === m).reduce((sum, p) => sum + p.amount_minor, 0)
+  const invoiceMonths = [
+    ...new Set([
+      shiftMonth(current, -1),
+      current,
+      ...f.transactions.filter((t) => t.card_id === card.id && t.invoice_month).map((t) => t.invoice_month!),
+      ...forecast.map((p) => p.invoice_month),
+    ]),
+  ]
     .filter((m) => m >= shiftMonth(current, -3))
     .sort()
   const summary = invoiceSummary(card.id, selected, f.transactions)
-  const purchases = f.transactions.filter((t) => t.card_id === card.id && t.invoice_month === selected).sort((a, b) => a.date.localeCompare(b.date))
+  const forecastSelected = forecastOf(selected)
+  const total = summary.purchases + forecastSelected
+  const purchases = [
+    ...f.transactions
+      .filter((t) => t.card_id === card.id && t.invoice_month === selected)
+      .map((t) => ({ key: t.id, date: t.date, description: t.description, category_id: t.category_id, amount_minor: t.amount_minor, currency: t.currency, planned: t.status === 'planned' })),
+    ...forecast
+      .filter((p) => p.invoice_month === selected)
+      .map((p) => ({ key: `${p.recurrence_id}:${p.date}`, date: p.date, description: p.description, category_id: p.category_id, amount_minor: p.amount_minor, currency: p.currency, planned: true })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
   const closed = invoiceClosingDate(card, selected) < f.today
   const hasTx = f.transactions.some((t) => t.card_id === card.id || t.to_card_id === card.id)
 
@@ -196,7 +223,7 @@ function CardPanel({ card, f, onEdit }: { card: Card; f: Finance; onEdit: () => 
                 {monthLabel(m).split(' ')[0]} {m === current && '· atual'}
               </span>
               <span className="tabular block text-xs text-muted-foreground">
-                <Amount minor={s.purchases} currency={card.currency} />
+                <Amount minor={s.purchases + forecastOf(m)} currency={card.currency} />
               </span>
             </button>
           )
@@ -206,8 +233,13 @@ function CardPanel({ card, f, onEdit }: { card: Card; f: Finance; onEdit: () => 
       <div className="px-5 py-4" role="tabpanel">
         <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <span>
-            Fatura de {monthLabel(selected).toLowerCase()}: <strong className="tabular"><Amount minor={summary.purchases} currency={card.currency} /></strong>
+            Fatura de {monthLabel(selected).toLowerCase()}: <strong className="tabular"><Amount minor={total} currency={card.currency} /></strong>
           </span>
+          {forecastSelected > 0 && (
+            <span className="text-muted-foreground">
+              inclui <Amount minor={forecastSelected} currency={card.currency} /> previsto de recorrências
+            </span>
+          )}
           <span className="text-muted-foreground">
             {closed ? 'Fechada' : 'Fecha'} em {shortDate(invoiceClosingDate(card, selected))} · vence em {shortDate(invoiceDueDate(card, selected))}
           </span>
@@ -244,9 +276,12 @@ function CardPanel({ card, f, onEdit }: { card: Card; f: Finance; onEdit: () => 
         ) : (
           <ul className="divide-y">
             {purchases.map((t) => (
-              <li key={t.id} className="flex items-center gap-3 py-2 text-sm">
+              <li key={t.key} className="flex items-center gap-3 py-2 text-sm">
                 <span className="tabular w-12 text-muted-foreground">{shortDate(t.date)}</span>
-                <span className="min-w-0 flex-1 truncate">{t.description}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {t.description}
+                  {t.planned && <PlannedTag />}
+                </span>
                 <span className="hidden text-muted-foreground sm:inline">{f.category(t.category_id)?.name}</span>
                 <Amount minor={t.amount_minor} currency={t.currency} />
               </li>

@@ -5,9 +5,13 @@ import { MICROS, rateFor, toBrlMinor } from '@/domain/fx'
 import { accountBalance, cardUsedLimit, goalBalance } from '@/domain/ledger'
 import type { Account, Settings, Transaction } from '@/domain/schemas'
 
-export const DEFAULT_SETTINGS: Pick<Settings, 'cdi_annual_ppm' | 'ipca_annual_ppm' | 'brapi_token'> = {
+export const DEFAULT_SETTINGS: Pick<Settings, 'cdi_annual_ppm' | 'ipca_annual_ppm' | 'selic_annual_ppm' | 'indexes_source' | 'indexes_fetched_on' | 'indexes_ref' | 'brapi_token'> = {
   cdi_annual_ppm: 106_500,
   ipca_annual_ppm: 45_000,
+  selic_annual_ppm: 107_500,
+  indexes_source: 'manual',
+  indexes_fetched_on: null,
+  indexes_ref: null,
   brapi_token: '',
 }
 

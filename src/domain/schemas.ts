@@ -202,7 +202,7 @@ export const AssetSchema = z.object({
   currency,
   broker_account_id: optionalId,
   /** Fixed income only: index and rate (RF-28). Rates in ppm of a year (100% CDI = 1_000_000; 12% a.a. = 120_000). */
-  fixed_index: z.enum(['cdi', 'pre', 'ipca']).nullable().default(null),
+  fixed_index: z.enum(['cdi', 'pre', 'ipca', 'selic']).nullable().default(null),
   fixed_rate_ppm: z.number().int().min(0).nullable().default(null),
   /** Last known unit price (market assets) in minor units ×10_000 for sub-cent precision. */
   price_micros: z.number().int().min(0).nullable().default(null),
@@ -276,6 +276,23 @@ export const TripSchema = z.object({
 })
 export type Trip = z.infer<typeof TripSchema>
 
+/**
+ * A spending the trip expects (hotel, passagens, passeios). It is only a plan: it does not touch
+ * balances until it is efetivado, which creates real lançamentos tagged with the trip and keeps
+ * their ids here. If those lançamentos are deleted the item goes back to pending.
+ */
+export const TripExpenseSchema = z.object({
+  ...owned,
+  trip_id: z.string().uuid(),
+  description: z.string().trim().min(1, 'Descreva o gasto').max(120),
+  /** Planned value in the trip currency. */
+  amount_minor: minor.min(1, 'O valor precisa ser maior que zero'),
+  category_id: optionalId,
+  date: isoDate.nullable().default(null),
+  transaction_ids: z.array(z.string().uuid()).default([]),
+})
+export type TripExpense = z.infer<typeof TripExpenseSchema>
+
 /** Manual or fetched FX quotes: 1 unit of `currency` = rate BRL (×1e6). */
 export const FxRateSchema = z.object({
   id: z.string().uuid(),
@@ -304,6 +321,13 @@ export const SettingsSchema = z.object({
   ...owned,
   cdi_annual_ppm: z.number().int().min(0).default(106_500),
   ipca_annual_ppm: z.number().int().min(0).default(45_000),
+  selic_annual_ppm: z.number().int().min(0).default(107_500),
+  /** Where the index values came from: typed by the user, or the Banco Central (refreshed daily). */
+  indexes_source: z.enum(['manual', 'bcb']).default('manual'),
+  /** Day of the last Banco Central fetch. */
+  indexes_fetched_on: isoDate.nullable().default(null),
+  /** Reference date of each value from the Banco Central. */
+  indexes_ref: z.object({ selic: isoDate.nullable(), cdi: isoDate.nullable(), ipca: isoDate.nullable() }).nullable().default(null),
   brapi_token: z.string().max(200).default(''),
 })
 export type Settings = z.infer<typeof SettingsSchema>

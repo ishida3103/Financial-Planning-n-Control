@@ -46,7 +46,7 @@ function AssetForm({ initial, onDone }: { initial?: Asset; onDone: () => void })
   const [cls, setCls] = useState<AssetClass>(initial?.asset_class ?? 'fixed_income')
   const [currency, setCurrency] = useState(initial?.currency ?? 'BRL')
   const [broker, setBroker] = useState(initial?.broker_account_id ?? '')
-  const [index, setIndex] = useState<'cdi' | 'pre' | 'ipca'>(initial?.fixed_index ?? 'cdi')
+  const [index, setIndex] = useState<'cdi' | 'pre' | 'ipca' | 'selic'>(initial?.fixed_index ?? 'cdi')
   const [rate, setRate] = useState(ppmToText(initial?.fixed_rate_ppm ?? null) || '100')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const fixed = cls === 'fixed_income'
@@ -116,10 +116,11 @@ function AssetForm({ initial, onDone }: { initial?: Asset; onDone: () => void })
                 <option value="cdi">% do CDI (pós-fixado)</option>
                 <option value="pre">% ao ano (prefixado)</option>
                 <option value="ipca">IPCA + % ao ano</option>
+                <option value="selic">Selic + % ao ano (Tesouro Selic)</option>
               </NativeSelect>
             )}
           </Field>
-          <Field label={index === 'cdi' ? '% do CDI' : index === 'pre' ? '% ao ano' : 'IPCA + (% a.a.)'} error={errors.rate}>
+          <Field label={index === 'cdi' ? '% do CDI' : index === 'pre' ? '% ao ano' : index === 'selic' ? 'Selic + (% a.a.)' : 'IPCA + (% a.a.)'} error={errors.rate}>
             {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={rate} onChange={(e) => setRate(e.target.value)} />}
           </Field>
         </div>
@@ -290,7 +291,7 @@ export function InvestmentsPage() {
   const [modal, setModal] = useState<Modal>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [ibov, setIbov] = useState<{ rate: number; from: string } | null | 'loading'>(null)
-  const idx = { cdi_annual_ppm: f.settings.cdi_annual_ppm, ipca_annual_ppm: f.settings.ipca_annual_ppm }
+  const idx = { cdi_annual_ppm: f.settings.cdi_annual_ppm, ipca_annual_ppm: f.settings.ipca_annual_ppm, selic_annual_ppm: f.settings.selic_annual_ppm }
 
   const cost = pf.positions.reduce((s, p) => s + p.invested_brl, 0)
   const income = pf.positions.reduce((s, p) => s + (f.toBrl(p.income_minor, p.asset.currency) ?? 0), 0)
@@ -481,7 +482,7 @@ export function InvestmentsPage() {
                             {ASSET_CLASS_LABEL[a.asset_class]}
                             {a.ticker && ` · ${a.ticker}`}
                             {fixed &&
-                              ` · ${a.fixed_index === 'cdi' ? `${ppmToText(a.fixed_rate_ppm)}% do CDI` : a.fixed_index === 'pre' ? `${ppmToText(a.fixed_rate_ppm)}% a.a.` : `IPCA + ${ppmToText(a.fixed_rate_ppm)}%`} (≈ ${(fixedIncomeRate(a, idx) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.)`}
+                              ` · ${a.fixed_index === 'cdi' ? `${ppmToText(a.fixed_rate_ppm)}% do CDI` : a.fixed_index === 'pre' ? `${ppmToText(a.fixed_rate_ppm)}% a.a.` : a.fixed_index === 'selic' ? `Selic + ${ppmToText(a.fixed_rate_ppm)}%` : `IPCA + ${ppmToText(a.fixed_rate_ppm)}%`} (≈ ${(fixedIncomeRate(a, idx) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% a.a.)`}
                             {!fixed && a.price_micros !== null && ` · ${formatMoney(money(Math.round(a.price_micros / 10_000), a.currency))} em ${a.price_date?.split('-').reverse().slice(0, 2).join('/')}`}
                             {!fixed && a.price_micros === null && a.asset_class !== 'fund' && ' · sem cotação (valor = aplicado)'}
                           </span>

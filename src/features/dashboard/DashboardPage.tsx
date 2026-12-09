@@ -7,7 +7,6 @@ import { Link } from 'react-router'
 import { useUi } from '@/app/ui-state'
 import { CategoryIcon } from '@/components/category-icon'
 import { Button } from '@/components/ui/button'
-import { useCollection } from '@/data/hooks'
 import { useEntryDialog } from '@/features/transactions/TransactionDialog'
 import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -104,6 +103,69 @@ function BudgetRow({ row }: { row: DashboardModel['budget'][number] }) {
   )
 }
 
+/** Next month's committed spending and its share of the month's income. */
+function CommitmentCard({ c }: { c: DashboardModel['commitment'] }) {
+  const month = monthLabel(c.month).split(' ')[0].toLowerCase()
+  const over = c.pct !== null && c.pct > 100
+  const parts = [
+    { label: 'Faturas de cartão', value: c.parts.cards, to: '/cartoes' },
+    { label: 'Contas e recorrências', value: c.parts.bills, to: '/recorrencias' },
+    { label: 'Financiamentos', value: c.parts.debts, to: '/dividas' },
+  ]
+  return (
+    <section aria-labelledby="commitment-title" className="grid gap-5 rounded-xl border bg-card p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8">
+      <div className="min-w-0">
+        <h2 id="commitment-title" className="text-sm text-muted-foreground">
+          Já comprometido em {month}
+        </h2>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="tabular text-xl font-semibold tracking-tight sm:text-2xl">{brl(c.total)}</span>
+          {c.pct !== null && (
+            <span className={cn('tabular text-base font-semibold', over ? 'text-negative' : 'text-foreground')}>
+              {c.pct}% <span className="font-normal text-muted-foreground">da renda</span>
+            </span>
+          )}
+        </p>
+        <span
+          role="meter"
+          aria-label={`Renda de ${month} já comprometida`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.min(100, c.pct ?? 0)}
+          aria-valuetext={c.pct === null ? 'sem renda informada' : `${c.pct}%`}
+          className="mt-3 block h-2 overflow-hidden rounded-full bg-muted"
+        >
+          <span className={cn('block h-full rounded-full', over ? 'bg-negative' : 'bg-primary')} style={{ width: `${Math.min(100, c.pct ?? 0)}%` }} />
+        </span>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {c.incomeSource === 'planned' && <>Renda prevista para {month}: {brl(c.income)}</>}
+          {c.incomeSource === 'profile' && <>Sobre a renda mensal do perfil: {brl(c.income)}</>}
+          {c.incomeSource === 'none' && (
+            <>
+              Informe sua renda em{' '}
+              <Link to="/configuracoes" className="font-medium text-primary hover:underline">
+                Configurações
+              </Link>{' '}
+              ou crie uma recorrência de ganho para ver a porcentagem.
+            </>
+          )}
+          {over && <span className="block font-medium text-negative">{brl(c.total - c.income)} acima da renda.</span>}
+        </p>
+      </div>
+      <ul className="-mx-2 flex flex-col self-center">
+        {parts.map((p) => (
+          <li key={p.label}>
+            <Link to={p.to} className={cn('flex items-center justify-between gap-3 px-2 py-1.5 text-sm', rowLink)}>
+              <span className="text-muted-foreground">{p.label}</span>
+              <span className="tabular font-medium">{brl(p.value)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** "Só eu" or one of the groups (RF-40). */
 function ViewSwitch({ value, onChange, groups }: { value: string; onChange: (v: string) => void; groups: MyGroup[] }) {
   if (groups.length === 0)
@@ -123,7 +185,6 @@ function ViewSwitch({ value, onChange, groups }: { value: string; onChange: (v: 
 export function DashboardPage() {
   const month = useUi((s) => s.month)
   const shiftMonth = useUi((s) => s.shiftMonth)
-  const { data: accounts = [] } = useCollection('accounts')
   const m = useDashboard(month)
   const groups = useMyGroups()
   const [view, setView] = useState('me')
@@ -163,11 +224,8 @@ export function DashboardPage() {
       <div role="note" className="flex items-start gap-3 rounded-xl border border-primary/15 bg-brand-soft px-4 py-3 text-sm text-emerald-950">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <p>
-          <strong className="font-semibold">Estes números são um exemplo.</strong> O painel passa a usar os seus dados no primeiro
-          lançamento.{' '}
-          {accounts.length > 0
-            ? `Você já tem ${accounts.length} ${accounts.length === 1 ? 'conta cadastrada' : 'contas cadastradas'}.`
-            : 'Enquanto isso, cadastre suas contas.'}{' '}
+          <strong className="font-semibold">Estes números são um exemplo.</strong> O painel passa a usar os seus dados assim que você
+          cadastrar uma conta ou fizer o primeiro lançamento.{' '}
           <Link to="/contas" className="font-semibold underline">
             Ver contas
           </Link>
@@ -200,6 +258,8 @@ export function DashboardPage() {
       <p className="-mt-3 text-xs text-muted-foreground">
         Patrimônio = contas + cofrinhos + investimentos − dívidas ({m.debtNote}).
       </p>
+
+      <CommitmentCard c={m.commitment} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Panel title="Saldo em contas · próximos 12 meses" className="xl:col-span-2">

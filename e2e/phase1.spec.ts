@@ -147,6 +147,60 @@ test.describe('Recorrências', () => {
     await expect(page.getByText('Streaming')).toHaveCount(0)
     done()
   })
+
+  test('recorrência no cartão sem data fim entra em todas as próximas faturas', async ({ page }) => {
+    const done = watchErrors(page)
+    await startWithProfile(page)
+    await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
+    await createCard(page) // fecha dia 5
+    await page.goto('/recorrencias')
+    await page.getByRole('button', { name: 'Criar recorrência' }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Descrição').fill('Streaming')
+    await d.getByLabel('Valor').fill('55,90')
+    await d.getByLabel('Pago com').selectOption({ label: 'Inter Black' })
+    await d.getByLabel('Primeira vez em').fill('2026-12-10')
+    await d.getByRole('button', { name: 'Criar recorrência' }).click()
+    await expect(d).toBeHidden()
+
+    await page.goto('/cartoes')
+    const tabs = page.getByRole('tablist', { name: 'Faturas do Inter Black' })
+    // dia 10 passa do fechamento (5): cada cobrança cai na fatura do mês seguinte, muito além das 2 materializadas
+    const june = tabs.getByRole('tab', { name: /^junho/i })
+    await expect(june).toContainText('55,90')
+    await june.click()
+    const panel = page.getByRole('tabpanel')
+    await expect(panel.getByText('Streaming')).toBeVisible()
+    await expect(panel.getByText('Previsto', { exact: true })).toBeVisible()
+    await expect(panel.getByText(/previsto de recorrências/)).toBeVisible()
+    await expectNoA11yViolations(page)
+    done()
+  })
+
+  test('trocar a recorrência da conta para o cartão leva os previstos já criados junto', async ({ page }) => {
+    const done = watchErrors(page)
+    await startWithProfile(page)
+    await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
+    await createCard(page) // fecha dia 5
+    await page.goto('/recorrencias')
+    await page.getByRole('button', { name: 'Criar recorrência' }).click()
+    const d = page.getByRole('dialog')
+    await d.getByLabel('Descrição').fill('Streaming')
+    await d.getByLabel('Valor').fill('55,90')
+    await d.getByLabel('Primeira vez em').fill('2026-12-10')
+    await d.getByRole('button', { name: 'Criar recorrência' }).click()
+    await expect(d).toBeHidden()
+    // os previstos de dez e jan já foram criados na conta; agora a recorrência passa para o cartão
+    await page.getByRole('button', { name: 'Editar Streaming' }).click()
+    await d.getByLabel('Pago com').selectOption({ label: 'Inter Black' })
+    await d.getByRole('button', { name: 'Salvar alterações' }).click()
+    await expect(d).toBeHidden()
+
+    await page.goto('/cartoes')
+    const tabs = page.getByRole('tablist', { name: 'Faturas do Inter Black' })
+    for (const m of [/^janeiro/i, /^fevereiro/i, /^março/i]) await expect(tabs.getByRole('tab', { name: m })).toContainText('55,90')
+    done()
+  })
 })
 
 test.describe('Importação', () => {

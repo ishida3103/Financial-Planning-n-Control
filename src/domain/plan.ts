@@ -79,16 +79,20 @@ function pendingOccurrences(data: PlanData, rule: Recurrence, from: string, to: 
 export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
   const first = toMonth(data.today)
   const months = monthsBetween(first, shiftMonth(first, count - 1))
-  const result = new Map(months.map((m) => [m, { month: m, income: 0, committed: 0, budget: 0 }]))
+  const result = new Map(months.map((m) => [m, { month: m, income: 0, committed: 0, budget: 0, parts: { cards: 0, bills: 0, debts: 0 } }]))
   const at = (m: string) => result.get(m < first ? first : m)
   const last = months[months.length - 1]
+  const commit = (slot: { committed: number; parts: Record<'cards' | 'bills' | 'debts', number> }, part: 'cards' | 'bills' | 'debts', brl: number) => {
+    slot.committed += brl
+    slot.parts[part] += brl
+  }
 
   for (const t of data.transactions) {
     if (t.status !== 'planned' || t.card_id || t.kind === 'transfer') continue
     const slot = at(toMonth(t.date))
     if (!slot) continue
     if (t.kind === 'income') slot.income += data.txBrl(t)
-    else slot.committed += data.txBrl(t)
+    else commit(slot, 'bills', data.txBrl(t))
   }
 
   for (const r of data.recurrences) {
@@ -98,7 +102,7 @@ export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
       const brl = data.toBrl(r.amount_minor, r.currency, date)
       if (!slot || brl === null) continue
       if (r.kind === 'income') slot.income += brl
-      else slot.committed += brl
+      else commit(slot, card ? 'cards' : 'bills', brl)
     }
   }
 
@@ -109,7 +113,7 @@ export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
       const open = invoiceSummary(card.id, m, data.transactions).open
       const brl = open > 0 ? data.toBrl(open, card.currency) : 0
       const slot = at(m)
-      if (slot && brl) slot.committed += brl
+      if (slot && brl) commit(slot, 'cards', brl)
     }
   }
 
@@ -119,7 +123,7 @@ export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
     for (const row of rows.slice(paid)) {
       const slot = at(toMonth(row.due_date))
       const brl = data.toBrl(row.payment_minor, d.currency)
-      if (slot && brl !== null) slot.committed += brl
+      if (slot && brl !== null) commit(slot, 'debts', brl)
     }
   }
 
@@ -134,4 +138,24 @@ export function monthInputs(data: PlanData, count = 12): MonthInputs[] {
     for (const [cat, value] of planned) slot.budget += Math.max(0, value - (spent.get(cat)?.done ?? 0))
   }
   return months.map((m) => result.get(m)!)
+}
+
+export interface Commitment {
+  month: string
+  /** Committed spending of the month (BRL minor): card invoices, bills and debt installments. */
+  total: number
+  parts: { cards: number; bills: number; debts: number }
+  /** Income the month expects; falls back to the profile's monthly income when nothing is planned. */
+  income: number
+  incomeSource: 'planned' | 'profile' | 'none'
+  /** Share of the income already committed, in whole percent; null without income. */
+  pct: number | null
+}
+
+/** How much of a month's income is already spoken for (Painel). */
+export function commitmentOf(inputs: MonthInputs, profileIncome: number): Commitment {
+  const parts = inputs.parts ?? { cards: 0, bills: 0, debts: inputs.committed }
+  const incomeSource = inputs.income > 0 ? 'planned' : profileIncome > 0 ? 'profile' : 'none'
+  const income = incomeSource === 'planned' ? inputs.income : incomeSource === 'profile' ? profileIncome : 0
+  return { month: inputs.month, total: inputs.committed, parts, income, incomeSource, pct: income > 0 ? Math.round((inputs.committed / income) * 100) : null }
 }

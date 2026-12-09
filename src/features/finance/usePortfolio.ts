@@ -11,7 +11,7 @@ export function usePortfolio() {
   const { data: assets = [], isSuccess: a } = useCollection('assets')
   const { data: trades = [], isSuccess: t } = useCollection('assetTrades')
   return useMemo(() => {
-    const idx = { cdi_annual_ppm: f.settings.cdi_annual_ppm, ipca_annual_ppm: f.settings.ipca_annual_ppm }
+    const idx = { cdi_annual_ppm: f.settings.cdi_annual_ppm, ipca_annual_ppm: f.settings.ipca_annual_ppm, selic_annual_ppm: f.settings.selic_annual_ppm }
     const positions = assets
       .filter((x) => !x.archived)
       .map((asset: Asset) => {

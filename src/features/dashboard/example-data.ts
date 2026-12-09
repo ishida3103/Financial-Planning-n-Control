@@ -4,6 +4,8 @@
  * never present these numbers as the user's own. Every total is derived from its parts,
  * so the example obeys the same arithmetic the real data will.
  */
+import type { Commitment } from '@/domain/plan'
+
 const budget = [
   { name: 'Moradia', icon: 'house', color: '#257de0', spent: 320_000, planned: 320_000 },
   { name: 'Mercado', icon: 'shopping-cart', color: '#f47230', spent: 112_000, planned: 140_000 },
@@ -76,6 +78,14 @@ export const EXAMPLE = {
     { date: '2026-12-15', name: 'Fatura Inter', detail: 'Cartão de crédito', amount: 218_430, to: '/cartoes' },
     { date: '2026-12-20', name: 'Financiamento do carro', detail: 'Parcela 18 de 48', amount: 142_380, to: '/dividas' },
   ],
+
+  /** What January already has spoken for: next invoice, rent and subscriptions, car installment. */
+  commitment: (() => {
+    const parts = { cards: 196_800, bills: 320_000 + 17_640, debts: 142_380 }
+    const total = parts.cards + parts.bills + parts.debts
+    const income = 980_000
+    return { month: '2027-01', total, parts, income, incomeSource: 'planned', pct: Math.round((total / income) * 100) } as Commitment
+  })(),
 
   goals: [
     { name: 'Reserva de emergência', saved: 1_860_000, target: 3_000_000, due: 'mar/27' },

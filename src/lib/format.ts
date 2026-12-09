@@ -19,6 +19,9 @@ export const monthLabel = (isoMonth: string) => {
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-export const shortDate = (iso: string) => format(parseISO(iso), 'dd/MM', { locale: ptBR })
+/** "jan/27" */
+export const monthShort = (isoMonth: string) => format(parseISO(`${isoMonth}-01`), 'MMM/yy', { locale: ptBR })
+
+export const shortDate =(iso: string) => format(parseISO(iso), 'dd/MM', { locale: ptBR })
 
 export const todayIso = () => format(new Date(), 'yyyy-MM-dd')

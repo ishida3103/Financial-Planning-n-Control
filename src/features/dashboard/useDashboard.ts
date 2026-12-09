@@ -2,7 +2,9 @@ import { endOfMonth, format, parseISO } from 'date-fns'
 import { useMemo } from 'react'
 import { shiftMonth, toMonth } from '@/domain/dates'
 import { accountBalance, invoiceDueDate, invoiceSummary } from '@/domain/ledger'
-import { budgetsOf, flowByCategory, monthInputs } from '@/domain/plan'
+import { budgetsOf, commitmentOf, flowByCategory, monthInputs } from '@/domain/plan'
+import { useCollection } from '@/data/hooks'
+import { useSession } from '@/data/session'
 import { project } from '@/domain/projection'
 import { usePlan } from '@/features/finance/usePlan'
 import { usePortfolio } from '@/features/finance/usePortfolio'
@@ -24,10 +26,22 @@ const monthEnd = (m: string) => format(endOfMonth(parseISO(`${m}-01`)), 'yyyy-MM
 export function useDashboard(month: string): DashboardModel & { ready: boolean } {
   const { f, data, budgets, ready } = usePlan()
   const pf = usePortfolio()
+  const profiles = useCollection('profiles')
+  const profileId = useSession((s) => s.activeProfileId)
+  const profileIncome = profiles.data?.find((p) => p.id === profileId)?.monthly_income_minor ?? 0
 
   return useMemo(() => {
     const todayMonth = toMonth(f.today)
-    if (f.transactions.length === 0) {
+    // The example only stands in while the profile has nothing at all: any account, card, goal,
+    // investment or debt already moves the real net worth, so it must replace the example.
+    const hasData =
+      f.transactions.length > 0 ||
+      f.activeAccounts.length > 0 ||
+      f.cards.length > 0 ||
+      f.goals.some((g) => !g.archived) ||
+      pf.positions.length > 0 ||
+      pf.debts.length > 0
+    if (!hasData) {
       return {
         ...EXAMPLE,
         ready: ready && pf.ready,
@@ -51,7 +65,10 @@ export function useDashboard(month: string): DashboardModel & { ready: boolean }
     const plannedMinor = [...planned.values()].reduce((s, v) => s + v, 0)
 
     const balanceAt = (upTo: string) => f.activeAccounts.reduce((s, a) => s + (f.toBrl(accountBalance(a, f.transactions, upTo), a.currency) ?? 0), 0)
-    const base = project(f.accountsTotalBrl, monthInputs(data, 13))
+    const inputs = monthInputs(data, 13)
+    const base = project(f.accountsTotalBrl, inputs)
+    // Next month from today: what is already spoken for, against the income it expects.
+    const commitment = commitmentOf(inputs[1], profileIncome)
     const projection: DashboardModel['projection'] = [
       ...[-3, -2, -1].map((d) => ({ month: shiftMonth(todayMonth, d), actual: balanceAt(monthEnd(shiftMonth(todayMonth, d))) })),
       { month: todayMonth, actual: f.accountsTotalBrl, projected: f.accountsTotalBrl },
@@ -134,6 +151,7 @@ export function useDashboard(month: string): DashboardModel & { ready: boolean }
       recent,
       dues: dues.slice(0, 6),
       goals,
+      commitment,
     }
-  }, [f, data, budgets, ready, pf, month])
+  }, [f, data, budgets, ready, pf, month, profileIncome])
 }

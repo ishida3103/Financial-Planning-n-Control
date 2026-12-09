@@ -1,6 +1,6 @@
 # System Design — Financial Planning & Control
 
-> **Estado em 2026-12-06:** o MVP local está **`Implementado`** (Fases 0 a 4 do PRD, commits `011ce3b` a `00f591c`, mais a revisão de qualidade da v1.1). As seções 9, 14, 18 e 20 descrevem o sistema como ele é. O que continua **`Planejado`** é a v1 com Supabase + Netlify (seções 13, 17 e 21).
+> **Estado em 2026-12-09:** o MVP local está **`Implementado`** (Fases 0 a 4 do PRD, commits `011ce3b` a `d9291bc`, mais as evoluções da v1.2: recorrências nas faturas futuras, renda comprometida no Painel, cópia de orçamento em lote e índices do Banco Central). Da v1.2 em diante, as seções 7 a 14 foram conferidas contra o código e descrevem o sistema como ele é; o que ainda não existe está marcado **`Planejado`**. Continua planejada a v1 com Supabase + Netlify (seções 13, 17 e 21).
 
 ---
 
@@ -9,11 +9,11 @@
 | Campo | Valor |
 |---|---|
 | Projeto | Financial Planning & Control |
-| Versão | 1.1 |
-| Status | MVP local implementado |
+| Versão | 1.2 |
+| Status | MVP local implementado; documento em revisão |
 | Responsável técnico | Lucas Hiratsuka Ishida |
 | Data | 2026-12-06 |
-| Última atualização | 2026-12-06 |
+| Última atualização | 2026-12-09 |
 | Documentos relacionados | [PRD.md](PRD.md) (v1.1); [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md) (Impeccable) |
 
 **Histórico de versões**
@@ -22,12 +22,13 @@
 |---|---|---|---|
 | 1.0 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | Criação: stack, arquitetura do MVP local, modelo de dados, fluxos, ADRs, processo com agentes e roteiro de migração para Supabase + Netlify. |
 | 1.1 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | MVP local construído (Fases 0–4). Estrutura real do projeto, estratégia de testes como está, APIs de cotação escolhidas (chamada direta do navegador, sem proxy), dívida técnica de design paga e perguntas em aberto respondidas. |
+| 1.2 | 2026-12-09 | Lucas Hiratsuka Ishida (com Claude) | Conferência completa contra o código: stack, contêineres, repositórios, modelo de dados (faturas derivadas, compartilhamento por `group_id`), integrações e transversais corrigidos para o que existe. Novos fluxos: atualização diária dos índices do Banco Central (11.5) e faturas futuras e renda comprometida (11.6); 11.1 a 11.4 reescritos conforme o código. ADR-11 (índices do BCB), ADR-12 (faturas e projeções derivadas) e ADR-13 (substitui a ADR-08). Riscos, dívidas e perguntas em aberto atualizados. |
 
 ---
 
 ## 2. Visão geral da solução (System Overview) — obrigatória
 
-O Financial Planning & Control é uma SPA em React (Vite + TypeScript) para gestão financeira pessoal e em grupo. No **MVP**, o app roda só no navegador: não há servidor, e os dados ficam no `localStorage`, atrás de uma **camada de repositórios** com contratos assíncronos. Na **v1**, essa camada ganha uma implementação para o **Supabase** (Postgres, Auth, Row Level Security) e o front é publicado no **Netlify**, com Netlify Functions como proxy das APIs de cotação e para tarefas agendadas. O estilo é um **monolito modular no front**, organizado por domínio, com toda a regra financeira num núcleo de domínio em TypeScript puro e testado. Motivo em uma frase: começar sem infraestrutura e trocar o armazenamento depois sem reescrever telas nem regras.
+O Financial Planning & Control (nome na interface: **Trilha**) é uma SPA em React (Vite + TypeScript) para gestão financeira pessoal e em grupo. No **MVP**, o app roda só no navegador: não há servidor, e os dados ficam no `localStorage`, atrás de uma **camada de repositórios** com contratos assíncronos. Dados de mercado (cotações, câmbio, Selic, CDI e IPCA) vêm de APIs públicas chamadas direto do navegador. Na **v1**, essa camada ganha uma implementação para o **Supabase** (Postgres, Auth, Row Level Security) e o front é publicado no **Netlify**, com Netlify Functions como proxy das APIs de cotação e para tarefas agendadas. O estilo é um **monolito modular no front**, organizado por domínio, com toda a regra financeira num núcleo de domínio em TypeScript puro e testado. Motivo em uma frase: começar sem infraestrutura e trocar o armazenamento depois sem reescrever telas nem regras.
 
 ---
 
@@ -67,25 +68,25 @@ Em ordem de prioridade. Quando dois entram em conflito, vale o de cima.
 flowchart LR
   U["Lucas<br/>(usuário primário)"]
   M["Membros de grupo<br/>(perfis simulados no MVP)"]
-  APP["Financial Planning & Control<br/>SPA React no navegador"]
-  BR["API de cotações B3<br/>(brapi.dev, proposta)"]
-  BCB["Banco Central<br/>SGS: CDI, Selic, IPCA · PTAX"]
-  FX["API de câmbio<br/>(AwesomeAPI, proposta)"]
-  CG["API de cripto<br/>(CoinGecko, proposta)"]
-  INT["API de ações internacionais<br/>(A definir)"]
+  APP["Trilha<br/>SPA React no navegador"]
+  BR["brapi.dev<br/>cotações B3 e Ibovespa"]
+  BCB["Banco Central · SGS<br/>Selic, CDI, IPCA"]
+  FX["AwesomeAPI<br/>câmbio"]
+  CG["CoinGecko<br/>cripto"]
+  INT["Ações internacionais<br/>(A definir)"]
   BANK["Arquivos de extrato e fatura<br/>OFX · CSV · Excel"]
 
   U -->|"lança, importa, planeja (UI)"| APP
   M -->|"veem visão do grupo (UI)"| APP
   BANK -->|"upload de arquivo"| APP
-  APP -->|"HTTPS GET tickers"| BR
-  APP -->|"HTTPS GET séries"| BCB
+  APP -->|"HTTPS GET ticker + token"| BR
+  APP -->|"HTTPS GET código da série"| BCB
   APP -->|"HTTPS GET pares de moedas"| FX
   APP -->|"HTTPS GET ids de cripto"| CG
-  APP -->|"HTTPS GET tickers"| INT
+  APP -.->|"planejado"| INT
 ```
 
-Leitura: no MVP, o único sistema "nosso" é o app no navegador. Ele só **lê** dados públicos de mercado (enviando códigos de ativos e moedas, nunca dados financeiros do usuário) e recebe arquivos de extrato por upload. Não há integração com bancos.
+Leitura: no MVP, o único sistema "nosso" é o app no navegador. Ele só **lê** dados públicos de mercado (enviando códigos de ativos, moedas e séries, nunca dados financeiros do usuário) e recebe arquivos de extrato por upload. Não há integração com bancos. Todas as chamadas saem direto do navegador: as quatro APIs em uso aceitam CORS. A linha tracejada ainda não existe.
 
 **Atores e sistemas externos**
 
@@ -93,19 +94,19 @@ Leitura: no MVP, o único sistema "nosso" é o app no navegador. Ele só **lê**
 |---|---|---|
 | Lucas | Lançamentos, arquivos, orçamentos, cenários | Saldos, relatórios, projeções |
 | Membros de grupo | Lançamentos compartilhados | Visão consolidada e divisão |
-| API de cotações B3 | Preço atual e histórico de ações, FIIs, ETFs, BDRs e Ibovespa | Lista de tickers |
-| Banco Central (SGS, PTAX) | Séries de CDI, Selic, IPCA; câmbio oficial | Código da série e período |
-| API de câmbio | Cotação de moedas | Pares de moedas |
-| API de cripto | Cotação de criptoativos | Ids dos ativos |
+| brapi.dev | Preço atual de ações, FIIs, ETFs e BDRs; histórico do Ibovespa | Um ticker por chamada + token do usuário |
+| Banco Central (SGS) | Último valor da meta Selic, do CDI anualizado e do IPCA em 12 meses | Código da série (432, 4389, 13522) |
+| AwesomeAPI | Cotação atual de USD, EUR, GBP, ARS, CLP, JPY em reais | Pares de moedas |
+| CoinGecko | Cotação de criptoativos na moeda do ativo | Ids dos ativos |
 
 **Interfaces externas**
 
 | Sistema | Protocolo | Formato | Autenticação | Direção | Criticidade |
 |---|---|---|---|---|---|
-| brapi.dev (proposta) | HTTPS REST | JSON | Token (query ou header) | App → API | Média (há entrada manual) |
-| BCB SGS | HTTPS REST | JSON | Nenhuma | App → API | Média |
-| AwesomeAPI / PTAX (proposta) | HTTPS REST | JSON | Nenhuma (a confirmar) | App → API | Média |
-| CoinGecko (proposta) | HTTPS REST | JSON | Chave opcional (a confirmar) | App → API | Baixa |
+| brapi.dev | HTTPS REST | JSON | Token gratuito do usuário, na query | App → API | Média (há entrada manual) |
+| BCB SGS | HTTPS REST | JSON | Nenhuma | App → API | Média (valores anteriores e entrada manual) |
+| AwesomeAPI | HTTPS REST | JSON | Nenhuma | App → API | Média (há entrada manual) |
+| CoinGecko | HTTPS REST (`simple/price`) | JSON | Nenhuma (endpoint público) | App → API | Baixa |
 | Arquivos de banco | Upload local | OFX, CSV, XLSX | — | Usuário → App | Alta |
 
 **Fora de escopo:** Open Finance, pagamentos, execução de ordens, recomendação de investimentos, imposto de renda, app nativo (ver PRD, seção 6).
@@ -123,41 +124,48 @@ Leitura: no MVP, o único sistema "nosso" é o app no navegador. Ele só **lê**
 | **TanStack Query** como cache de servidor sobre os repositórios; estado de UI local (Zustand só para preferências e perfil ativo) | Portabilidade (2), desempenho (4) | ADR-05 |
 | **Esquema de dados já relacional** (ids UUID, chaves estrangeiras, `owner_id`, `created_at`/`updated_at`), espelhando as tabelas do Postgres | Portabilidade (2) | ADR-06 |
 | **Perfis simulados** no MVP, com o mesmo modelo de `profiles` e `group_members` da v1 | Portabilidade (2) | ADR-07 |
-| Recorrências **materializadas sob demanda** e idempotentes (chave `recurrence_id + data`) | Correção (1) | ADR-08 |
-| UI com **shadcn/ui + ReUI** (Data Grid, filtros) sobre Tailwind; gráficos com **Recharts** via shadcn charts | Acessibilidade (5), velocidade de entrega | ADR-09 |
+| Recorrências **materializadas sob demanda** e idempotentes (chave `recurrence_id + data`), até o fim do mês seguinte; os previstos seguem as edições da regra | Correção (1) | ADR-13 (substitui a ADR-08) |
+| **Faturas, previsões e totais são derivados**, nunca gravados: a fatura é o conjunto de lançamentos com o mesmo `invoice_month`; recorrências futuras entram nas faturas e projeções em tempo de leitura | Correção (1) | ADR-12 |
+| UI com **shadcn/ui** (Base UI) sobre Tailwind; gráficos com **Recharts** (o ReUI previsto não foi adotado, ver seção 20) | Acessibilidade (5), velocidade de entrega | ADR-09 |
+| **Selic, CDI e IPCA do Banco Central**, chamados do navegador; atualização diária só depois que o usuário escolhe essa fonte | Correção (1) | ADR-11 |
 
 ---
 
 ## 7. Stack tecnológica (Tech Stack) — obrigatória
 
-Versões instaladas na Fase 0 (2026-12-06): Vite 8, React 19, TypeScript 7 (sem `baseUrl`; só `paths`), Tailwind 4 (@tailwindcss/vite), shadcn CLI 4 (estilo base-nova, sobre Base UI), Recharts 3, TanStack Query 5, Zustand 5, Zod 4, React Router 8, Vitest + Testing Library, Playwright + axe, oxlint. Fonte: Inter Variable (@fontsource-variable/inter).
+Versões conferidas no `package.json` em 2026-12-09: Vite 8.4, React 19.3, TypeScript 7.0 (sem `baseUrl`; só `paths`), Tailwind 4.3 (@tailwindcss/vite), shadcn CLI 4 (estilo base-nova, sobre Base UI 1.9), Recharts 3.11, TanStack Query 5.108, Zustand 5.1, Zod 4.6, React Router 8.5, date-fns 4.4, Vitest 5.1 + Testing Library, Playwright 1.65 + axe, oxlint 1.94. Fonte: Inter Variable (@fontsource-variable/inter).
 
-| Camada | Tecnologia | Por que foi escolhida | Alternativa considerada |
-|---|---|---|---|
-| Linguagem | TypeScript (modo `strict`) | Tipos para dinheiro, ids e contratos de repositório | JavaScript (sem segurança de tipos) |
-| Build / dev server | Vite | Restrição do autor; dev server rápido; `server.proxy` resolve CORS das APIs no MVP | Next.js (exige servidor; desnecessário sem backend) |
-| UI | React | Restrição do autor; ecossistema shadcn | — |
-| Roteamento | React Router (modo SPA) | Padrão maduro; funciona estático no Netlify com redirect `/* /index.html 200` | TanStack Router (bom, mas menos familiar) |
-| Componentes | shadcn/ui (Base UI) + ReUI (Data Grid, filtros, date picker, stepper) | Código copiado para o projeto; acessível; ReUI cobre tabelas de dados e filtros de dashboard (vault: shadcn ui, ReUI) | Untitled UI React (bom, mas kit Figma pago); MUI (visual menos autoral) |
-| Estilo | Tailwind CSS + tokens CSS (cores por categoria, claro/escuro) | Base do shadcn; tokens definidos no `DESIGN.md` | CSS Modules |
-| Animação | Motion (`motion/react`), com moderação; Animate UI quando útil | Microinterações do visual "amigável e colorido" (vault: Animate UI) | Sem animação |
-| Gráficos | Recharts via shadcn charts | Integração com os tokens; bom para séries temporais e pizza/barra | ECharts (mais pesado), Visx (mais baixo nível) |
-| Tabelas | TanStack Table (via ReUI Data Grid) + TanStack Virtual | Filtros, ordenação, virtualização para 10k linhas (RNF-01) | AG Grid (pesado, licença) |
-| Formulários | React Hook Form + Zod | Validação única com os mesmos schemas do domínio | Formik |
-| Dados assíncronos | TanStack Query | Cache, invalidação e estados de carregamento independem do armazenamento | SWR |
-| Estado de UI | Zustand (perfil ativo, preferências) | Pequeno e simples | Context API (re-render excessivo) |
-| Validação e schemas | Zod | Valida entrada, dados lidos do localStorage e backups | Yup, Valibot |
-| Dinheiro | `Money` próprio (inteiros, `bigint` quando necessário) + `Intl.NumberFormat` | Sem dependência; controle de arredondamento | dinero.js |
-| Datas | date-fns + `@date-fns/tz` | Funções puras, fuso America/Sao_Paulo | Day.js, Luxon |
-| Importação | PapaParse (CSV), parser OFX próprio (SGML/XML simples), SheetJS (XLSX) | Formatos dos bancos prioritários | Serviços pagos de parsing |
-| IDs | `crypto.randomUUID()` | UUID nativo, compatível com Postgres | nanoid |
-| Testes unitários | Vitest + Testing Library | Integrado ao Vite | Jest |
-| Testes E2E e acessibilidade | Playwright + `@axe-core/playwright` | Fluxos completos e auditoria AA; o Playwright MCP permite ao agente verificar a UI (vault: Playwright MCP) | Cypress |
-| Qualidade | oxlint + `tsc -b` | Vem no template do Vite 8; rápido | ESLint + Prettier, Biome |
-| Gerenciador de pacotes | npm | Já instalado com o Node; pnpm não está disponível na máquina | pnpm |
-| Runtime | Node.js 20 LTS ou superior | Exigido pelo Playwright MCP e ferramentas atuais | — |
-| Banco (v1) | Supabase (Postgres + Auth + RLS) | Destino definido pelo autor | — |
-| Hospedagem (v1) | Netlify (estático + Functions + Scheduled Functions) | Destino definido pelo autor | — |
+| Camada | Tecnologia | Versão | Por que foi escolhida | Alternativa considerada |
+|---|---|---|---|---|
+| Linguagem | TypeScript (modo `strict`) | 7.0 | Tipos para dinheiro, ids e contratos de repositório | JavaScript (sem segurança de tipos) |
+| Build / dev server | Vite | 8.4 | Restrição do autor; dev server rápido. O `server.proxy` ficou vazio: as APIs aceitam CORS | Next.js (exige servidor; desnecessário sem backend) |
+| UI | React | 19.3 | Restrição do autor; ecossistema shadcn | — |
+| Roteamento | React Router (modo SPA) | 8.5 | Padrão maduro; funciona estático no Netlify com redirect `/* /index.html 200` | TanStack Router (bom, mas menos familiar) |
+| Componentes | shadcn/ui "base-nova" sobre Base UI, em `src/components/ui` | CLI 4 · Base UI 1.9 | Código copiado para o projeto; acessível; editável | ReUI (previsto na v1.0, não adotado: as tabelas são HTML simples); Untitled UI React (kit Figma pago); MUI (visual menos autoral) |
+| Estilo | Tailwind CSS + tokens CSS (`--cat-*`, `--chart-*`, `--positive`, `--negative`) | 4.3 | Base do shadcn; tokens definidos no `DESIGN.md` | CSS Modules |
+| Animação | `tw-animate-css` + transições CSS; respeita "reduzir movimento" | 1.4 | Suficiente para as microinterações; sem dependência de runtime | Motion (previsto na v1.0, não adotado) |
+| Gráficos | Recharts, com cores de `components/chart-tokens.ts` | 3.11 | Integração com os tokens; séries temporais e barras | ECharts (mais pesado), Visx (mais baixo nível) |
+| Tabelas | `<table>` semântica + Tailwind | — | Volumes atuais pequenos; acessível sem biblioteca | TanStack Table + Virtual (previsto para 10k linhas, `Planejado` quando o RNF-01 exigir) |
+| Formulários | Estado local (`useState`) + `parseAmount` e schemas Zod do domínio | — | Formulários curtos; validação com mensagens em pt-BR | React Hook Form (instalado, **não usado**; ver dívida técnica) |
+| Notificações | sonner (toasts) | 2.0 | Padrão do shadcn; avisos de conclusão e erro | Toast próprio |
+| Ícones | lucide-react | 1.88 | Padrão do shadcn; ícones de categoria | Heroicons |
+| Dados assíncronos | TanStack Query | 5.108 | Cache, invalidação e estados de carregamento independem do armazenamento | SWR |
+| Estado de UI | Zustand (perfil ativo, mês em foco, diálogo de lançamento) | 5.1 | Pequeno e simples | Context API (re-render excessivo) |
+| Validação e schemas | Zod | 4.6 | Valida entrada, dados lidos do localStorage e backups; `default()` faz a migração aditiva de campos novos | Yup, Valibot |
+| Dinheiro | `Money` próprio (inteiros) + `Intl.NumberFormat` | — | Sem dependência; controle de arredondamento | dinero.js |
+| Datas | date-fns + `@date-fns/tz` | 4.4 · 1.5 | Funções puras, fuso America/Sao_Paulo | Day.js, Luxon |
+| Importação | Parser CSV e OFX próprios (`domain/import.ts`), read-excel-file (XLSX) | 9.3 | Formatos dos bancos prioritários; read-excel-file é bem menor que o SheetJS | PapaParse e SheetJS (previstos na v1.0, não adotados) |
+| Dados de mercado | `fetch` nativo + `AbortSignal.timeout` | — | Sem SDK; quatro APIs REST simples | Clientes oficiais (não existem para todas) |
+| IDs | `crypto.randomUUID()` | nativo | UUID nativo, compatível com Postgres | nanoid |
+| Testes unitários | Vitest + Testing Library (jsdom) | 5.1 | Integrado ao Vite | Jest |
+| Testes E2E e acessibilidade | Playwright + `@axe-core/playwright` | 1.65 · 4.14 | Fluxos completos e auditoria AA; o Playwright MCP permite ao agente verificar a UI | Cypress |
+| Qualidade | oxlint + `tsc -b` | 1.94 | Vem no template do Vite 8; rápido | ESLint + Prettier, Biome |
+| Gerenciador de pacotes | npm | — | Já instalado com o Node; pnpm não está disponível na máquina | pnpm |
+| Runtime | Node.js 20 LTS ou superior (máquina de desenvolvimento: 26) | ≥ 20 | Exigido pelo Vite 8 e pelo Playwright MCP | — |
+| Banco (v1) | Supabase (Postgres + Auth + RLS) | `Planejado` | Destino definido pelo autor | — |
+| Hospedagem (v1) | Netlify (estático + Functions + Scheduled Functions) | `Planejado` | Destino definido pelo autor | — |
+
+**Dependências críticas de terceiros:** brapi.dev, Banco Central (SGS), AwesomeAPI e CoinGecko. Nenhuma é obrigatória para o app funcionar: sem elas, os valores são informados à mão.
 
 ---
 
@@ -167,52 +175,63 @@ Versões instaladas na Fase 0 (2026-12-06): Vite 8, React 19, TypeScript 7 (sem 
 
 ```mermaid
 flowchart TB
-  subgraph Browser["Navegador do usuário"]
-    UI["UI (React + shadcn/ReUI)<br/>páginas e componentes"]
-    Q["TanStack Query<br/>cache e invalidação"]
-    D["Domínio (TS puro)<br/>faturas, amortização, divisão,<br/>recorrências, projeções, rendimento"]
-    R["Repositórios (contratos assíncronos)"]
-    LS[("localStorage<br/>chave fpc:v1:*")]
-    MK["Serviço de mercado<br/>cotações + cache"]
+  subgraph Browser["Navegador do usuário (um único contêiner: a SPA)"]
+    UI["UI · React + shadcn/ui + Recharts<br/>src/features/*, src/components"]
+    SY["Sincronizadores · hooks no AppShell<br/>useRecurrenceSync, useIndexesSync"]
+    Q["Cache de dados · TanStack Query<br/>src/data/hooks.ts"]
+    D["Domínio · TypeScript puro<br/>src/domain"]
+    R["Repositórios · contratos async + Zod<br/>src/data"]
+    LS[("localStorage<br/>chaves fpc:v1:* e fpc:meta")]
+    MK["Clientes de mercado · fetch<br/>quotes.ts, bcb.ts, MarketSections.tsx"]
   end
-  EXT["APIs de mercado<br/>(via proxy do Vite no dev)"]
+  EXT["APIs públicas<br/>brapi · BCB SGS · AwesomeAPI · CoinGecko"]
 
-  UI -->|"hooks useQuery/useMutation"| Q
+  UI -->|"useCollection / useCollectionMutations"| Q
   UI -->|"chama funções puras"| D
-  Q -->|"métodos async do repositório"| R
+  SY -->|"lê coleções"| Q
+  SY -->|"calcula o que falta (domínio)"| D
+  SY -->|"createMany / update"| R
+  Q -->|"list / create / update / remove (async)"| R
   R -->|"JSON validado por Zod"| LS
-  Q -->|"busca cotações"| MK
-  MK -->|"HTTPS JSON"| EXT
-  MK -->|"cache de cotações"| R
+  UI -->|"botões de atualizar"| MK
+  SY -->|"índices diários"| MK
+  MK -->|"HTTPS GET, JSON"| EXT
+  UI -->|"grava preço, câmbio e índices"| R
 ```
 
-Leitura: a UI nunca toca o `localStorage` direto. Ela calcula com o **domínio** e lê e grava pelos **repositórios**, sempre através do TanStack Query. Por isso, na v1, só a caixa "Repositórios" ganha uma nova implementação (Supabase) e "Serviço de mercado" passa a chamar Netlify Functions.
+Leitura: a UI nunca toca o `localStorage` direto. Ela calcula com o **domínio** e lê e grava pelos **repositórios**, através do TanStack Query. Os **sincronizadores** rodam ao abrir o app (materializam recorrências e atualizam índices) e usam as mesmas peças. Os **clientes de mercado** não têm cache próprio: o resultado de cada busca é gravado nos repositórios (`assets.price_micros`, `fx_rates`, `settings`) e passa a valer como "último valor conhecido". Na v1, só "Repositórios" ganha uma nova implementação (Supabase), e o cliente da brapi passa a chamar uma Netlify Function.
 
-| Contêiner | Responsabilidade | Tecnologia | Interface exposta | Dependências |
+| Contêiner / bloco | Responsabilidade | Tecnologia | Interface exposta | Dependências |
 |---|---|---|---|---|
-| UI | Páginas, formulários, gráficos, tabelas | React, shadcn/ui, ReUI, Recharts | Rotas do React Router | Query, Domínio |
-| Cache de dados | Busca, cache, invalidação e mutações otimistas | TanStack Query | Hooks por feature (`useTransactions`, …) | Repositórios, Mercado |
-| Domínio | Regras e cálculos financeiros puros | TypeScript | Funções e tipos exportados de `src/domain` | Nenhuma |
-| Repositórios | CRUD e consultas por entidade, com escopo do perfil ativo | TS + Zod; adaptador `localStorage` (MVP) / Supabase (v1) | Interfaces `*Repository` | Armazenamento |
-| Serviço de mercado | Cotações, séries econômicas e câmbio, com cache e fallback manual | `fetch` + Zod | `MarketDataProvider` | APIs externas, Repositórios (cache) |
+| UI | Páginas, formulários, gráficos, tabelas | React, shadcn/ui, Recharts | Rotas do React Router (`src/App.tsx`) | Cache, Domínio, Clientes de mercado |
+| Sincronizadores | Ao abrir o app: criar previstos de recorrências e alinhar os já criados (`useRecurrenceSync`); atualizar Selic, CDI e IPCA uma vez por dia (`useIndexesSync`) | Hooks React | Montados em `AppShell` | Cache, Domínio, Repositórios, Clientes de mercado |
+| Cache de dados | Busca, cache e invalidação por coleção e perfil | TanStack Query | `useCollection(entidade)`, `useCollectionMutations(entidade)` | Repositórios |
+| Domínio | Regras e cálculos financeiros puros | TypeScript | Funções e tipos de `src/domain` | Nenhuma |
+| Repositórios | CRUD por coleção, com escopo do perfil ativo | TS + Zod; adaptador `localStorage` | `Repository<T>` (`data/contracts.ts`), objeto `repositories` | `localStorage` |
+| Clientes de mercado | Buscar preços, câmbio e índices; devolver o que chegou e o que falhou | `fetch` + `AbortSignal.timeout` | `fetchPrices`, `fetchIbovespaChange` (`features/investments/quotes.ts`), `fetchBcbIndexes` (`features/settings/bcb.ts`), busca de câmbio em `MarketSections.tsx` | APIs públicas |
 
 ### 8.2 Componentes do contêiner Repositórios (C4 nível 3)
 
 ```mermaid
 flowchart LR
-  F["features/*/hooks"] -->|"usa"| C["data/index.ts<br/>(composição)"]
-  C -->|"MVP"| LSA["LocalStorageAdapter<br/>implementa *Repository"]
-  C -.->|"v1 (planejado)"| SBA["SupabaseAdapter<br/>implementa *Repository"]
-  LSA -->|"lê e grava"| ST["storage.ts<br/>namespacing, versão, migrações, cota"]
-  LSA -->|"valida"| Z["schemas Zod (domain)"]
+  F["features/* e data/hooks.ts"] -->|"importa repositories"| C["data/index.ts<br/>composição"]
+  C -->|"uma instância por coleção"| LSA["createLocalRepository()<br/>data/local/repository.ts"]
+  C -.->|"v1, planejado"| SBA["Adaptador Supabase"]
+  LSA -->|"read / write da coleção inteira"| ST["createLocalStore()<br/>data/local/storage.ts"]
+  LSA -->|"schema.parse a cada leitura e escrita"| Z["schemas Zod<br/>domain/schemas.ts"]
+  ST -->|"getItem / setItem"| LS[("localStorage")]
   SBA -.->|"supabase-js"| PG[("Postgres + RLS")]
 ```
 
+Leitura: o adaptador é **um só, genérico**, instanciado para cada coleção com o seu schema e o seu escopo. A troca para o Supabase acontece em `data/index.ts`.
+
 Componentes:
-- **`data/contracts.ts`** — interfaces `AccountRepository`, `TransactionRepository`, etc. Todos os métodos retornam `Promise`, mesmo no localStorage, para que a troca por rede não mude assinaturas.
-- **`data/local/storage.ts`** — guarda cada coleção numa chave `fpc:v1:<colecao>`, mantém `fpc:meta` com `schemaVersion`, roda migrações de versão ao abrir e mede o uso da cota.
-- **`data/local/*Repository.ts`** — implementações por entidade; filtram sempre por `owner_id` do perfil ativo ou por grupos dos quais o perfil é membro (o mesmo que a RLS fará na v1).
-- **`data/index.ts`** — escolhe a implementação por `VITE_DATA_BACKEND=local|supabase`.
+- **`data/contracts.ts`** — interface `Repository<T, I>` (`list`, `get`, `create`, `createMany`, `update`, `remove`, `removeMany`, `listAllProfiles`). Todos os métodos retornam `Promise`, mesmo no localStorage, para que a troca por rede não mude assinaturas.
+- **`data/local/storage.ts`** — única peça que toca o `localStorage`: cada coleção numa chave `fpc:v1:<colecao>`, `fpc:meta` com `schemaVersion` (hoje 1) e `lastBackupAt`, medição de uso da cota (o aviso aparece a partir de 80% de ~5 MB; o objetivo de qualidade 3 fala em 70%, ver seção 20). Erros próprios: `CorruptCollectionError` (JSON danificado: nada é apagado) e `StorageFullError`; `NotFoundError` vem de `data/contracts.ts`.
+- **`data/local/repository.ts`** — `createLocalRepository({ collection, schema, scope })`: valida com Zod, carimba `id`, `owner_id`, `created_at` e `updated_at`, e filtra pelo perfil ativo (`scope`). Coleções sem escopo (`profiles`, `group_members`, `fx_rates`) são compartilhadas entre perfis.
+- **`data/index.ts`** — compõe as 21 coleções. A seleção por `VITE_DATA_BACKEND` está só no comentário: `Planejado` para a v1.
+- **`data/hooks.ts`** — `useCollection` e `useCollectionMutations` (TanStack Query), com a chave `[coleção, perfil]`.
+- **`data/backup.ts`** — exporta e importa o JSON de backup, recusando backups de versão de schema mais nova.
 
 ### 8.3 Regras de dependência
 
@@ -220,6 +239,9 @@ Componentes:
 - `src/features/*` não importa `src/data/local` nem `src/data/supabase` diretamente; só `src/data` (contratos e composição).
 - Uma feature não importa arquivos internos de outra feature; o que for compartilhado vai para `src/components`, `src/lib` ou `src/domain`.
 - Acesso a `localStorage` só dentro de `src/data/local`.
+- Chamadas HTTP a APIs de mercado só nos clientes de mercado (`quotes.ts`, `bcb.ts`, `MarketSections.tsx`); o domínio só interpreta as respostas (por exemplo, `domain/indexes.ts#parseSgs`).
+
+**Exceções conhecidas:** `features/settings/MarketSections.tsx` mistura tela e cliente HTTP (câmbio), e `features/finance` é usado por quase todas as features como camada compartilhada de leitura (`useFinance`, `usePlan`, `usePortfolio`). As duas estão registradas como dívida técnica (seção 18).
 
 ---
 
@@ -241,229 +263,304 @@ financial-planning-n-control/
 │   │   │                       #   category-colors/-icon, chart-tokens.ts (cores de gráfico via var())
 │   │   └── ui/                 # shadcn "base-nova" sobre Base UI (editável)
 │   ├── domain/                 # regras puras + testes: money, dates, ledger (saldos, faturas),
-│   │                           #   recurrence, debt (Price/SAC), fx, projection, investments,
-│   │                           #   import (OFX/CSV), split, plan, schemas (Zod)
+│   │                           #   recurrence (ocorrências, previstos e alinhamento), card-forecast
+│   │                           #   (recorrências nas faturas futuras), debt (Price/SAC), fx, indexes
+│   │                           #   (séries do BCB), projection, plan (projeção e renda comprometida),
+│   │                           #   budget-copy, investments, import (OFX/CSV), split, trip, schemas (Zod)
 │   ├── data/                   # contracts.ts, index.ts (repositórios), hooks.ts (TanStack Query),
 │   │                           #   session.ts, backup.ts, local/ (localStorage "fpc:v1:*")
 │   ├── features/               # uma pasta por tela: dashboard, transactions (+ ImportPage), accounts,
 │   │                           #   cards, recurrences, categories, budget, wishes (+ cenários), reports,
-│   │                           #   investments (+ quotes.ts), goals, debts, groups, trips, settings,
-│   │                           #   profiles, finance (useFinance, useRecurrenceSync)
-│   ├── lib/                    # format.ts (moeda pt-BR), utils.ts (cn)
+│   │                           #   investments (+ quotes.ts), goals, debts, groups, trips, profiles,
+│   │                           #   settings (+ bcb.ts, useIndexesSync), finance (useFinance, usePlan,
+│   │                           #   usePortfolio, useRecurrenceSync)
+│   ├── lib/                    # format.ts (moeda e datas pt-BR), utils.ts (cn)
 │   └── test/setup.ts           # Vitest + jsdom
+├── dist/ · test-results/       # gerados (build e Playwright); não versionar
 └── (v1, planejado) netlify/functions/ · supabase/migrations/
 ```
 
-Convenções: arquivos de componentes em `PascalCase.tsx`; hooks `useAlgo.ts`; testes unitários ao lado do arquivo (`*.test.ts`); organização por domínio em `features/`; `src/components/ui` é gerado pela CLI do shadcn e pode ser editado.
+Convenções: arquivos de componentes em `PascalCase.tsx`; hooks `useAlgo.ts`; código em inglês e textos de interface em pt-BR; testes unitários ao lado do arquivo (`*.test.ts`), e2e em `e2e/` (um arquivo por fase); organização por domínio em `features/`; `src/components/ui` é gerado pela CLI do shadcn e pode ser editado. Os comentários citam os requisitos do PRD (`RF-xx`) e as seções deste documento.
 
 ---
 
 ## 10. Modelo de dados
 
-O modelo já é relacional para virar tabelas do Postgres sem mudança. Toda entidade tem `id` (UUID), `owner_id` (perfil), `created_at`, `updated_at`. Valores monetários: `amount_minor` (inteiro) + `currency` (ISO 4217).
+`Implementado` (conferido em 2026-12-09 contra `src/domain/schemas.ts`). O modelo é relacional para virar tabelas do Postgres sem mudança: cada coleção do `localStorage` é uma futura tabela, com `id` (UUID), `owner_id` (perfil), `created_at` e `updated_at`. Valores monetários são inteiros em menor unidade (`*_minor`) + `currency` (ISO 4217); taxas e câmbio são inteiros escalados (`*_ppm` = partes por milhão, `*_micros` = ×10⁶).
 
 ```mermaid
 erDiagram
   PROFILE ||--o{ ACCOUNT : possui
+  PROFILE ||--o{ CARD : possui
   PROFILE ||--o{ CATEGORY : possui
+  PROFILE ||--|| SETTINGS : configura
   PROFILE ||--o{ GROUP_MEMBER : participa
   GROUP ||--o{ GROUP_MEMBER : tem
-  GROUP ||--o{ SHARE : recebe
-  ACCOUNT ||--o{ TRANSACTION : movimenta
-  CREDIT_CARD ||--o{ TRANSACTION : registra
-  CREDIT_CARD ||--o{ INVOICE : gera
-  INVOICE ||--o{ TRANSACTION : agrupa
+  ACCOUNT ||--o{ TRANSACTION : "account_id / to_account_id"
+  CARD ||--o{ TRANSACTION : "card_id (compra) / to_card_id (pagamento)"
   CATEGORY ||--o{ TRANSACTION : classifica
   CATEGORY ||--o{ BUDGET : planeja
-  RECURRENCE ||--o{ TRANSACTION : materializa
-  TRIP ||--o{ TRANSACTION : agrupa
-  IMPORT_BATCH ||--o{ TRANSACTION : origina
-  ASSET ||--o{ INVESTMENT_MOVEMENT : tem
-  ASSET ||--o{ PRICE_QUOTE : cotado
-  GOAL ||--o{ GOAL_MOVEMENT : tem
-  DEBT ||--o{ DEBT_PAYMENT : tem
-  WISHLIST ||--o{ WISHLIST_ITEM : contem
-  SCENARIO ||--o{ SCENARIO_ITEM : contem
-  GROUP ||--o{ TRIP : participa
+  RECURRENCE ||--o{ TRANSACTION : "materializa (status planned)"
+  DEBT ||--o{ TRANSACTION : "parcelas pagas (debt_id)"
+  GOAL ||--o{ TRANSACTION : "depósitos e retiradas (to_goal_id / from_goal_id)"
+  ASSET ||--o{ ASSET_TRADE : tem
+  ASSET_TRADE ||--o| TRANSACTION : "movimento na conta (asset_trade_id)"
+  TRIP ||--o{ TRIP_EXPENSE : planeja
+  TRIP ||--o{ TRANSACTION : "trip_id"
+  WISH_LIST ||--o{ WISH_ITEM : contem
+  GROUP ||--o{ TRANSACTION : "group_id (compartilhado)"
 
   TRANSACTION {
     uuid id
     uuid owner_id
-    string kind "income|expense|transfer"
-    string status "planned|realized"
+    string kind "expense|income|transfer"
+    string status "done|planned"
+    date date
     int amount_minor
     string currency
-    date date
+    int fx_to_brl_micros "quando currency != BRL"
     uuid account_id
     uuid card_id
-    uuid invoice_id
+    string invoice_month "YYYY-MM, só compras no cartão"
+    uuid to_account_id
+    uuid to_card_id "pagamento de fatura"
     uuid category_id
-    uuid transfer_pair_id
+    json installment "series_id, number, total"
     uuid recurrence_id
+    uuid debt_id
     uuid trip_id
-    uuid import_batch_id
-    string installment_ref "n/total + compra"
-    string description
+    uuid group_id
+    string import_id "id externo do extrato"
+  }
+  CARD {
+    uuid id
+    int limit_minor
+    int closing_day
+    int due_day
+    uuid payment_account_id
+  }
+  RECURRENCE {
+    uuid id
+    string kind "expense|income"
+    string frequency "daily|weekly|monthly|yearly"
+    date start_date
+    date end_date "nulo = sem fim"
+    uuid account_id
+    uuid card_id
+    bool active
+    json skipped_dates
   }
   GROUP_MEMBER {
     uuid group_id
     uuid profile_id
     string role "owner|member"
-    int share_bps "basis points, soma 10000"
-  }
-  SHARE {
-    uuid group_id
-    string entity "account|transaction|wishlist|trip"
-    uuid entity_id
+    int share_bps "soma 10000"
   }
 ```
 
-| Entidade | Descrição | Campos-chave | Relações |
-|---|---|---|---|
-| `profiles` | Usuário (simulado no MVP; `auth.users` na v1) | `name`, `base_currency`, `monthly_income_minor` | dono de quase tudo |
-| `groups`, `group_members` | Grupo e membros com regra de divisão | `split_rule` (`income_proportional`/`custom`), `share_bps` | `shares` |
-| `shares` | O que cada membro compartilha com cada grupo (RF-34) | `entity`, `entity_id` | grupo |
-| `accounts` | Corrente, poupança, carteira, corretora, VR, VA | `type`, `currency`, `opening_balance_minor` | lançamentos |
-| `credit_cards`, `invoices` | Cartão e faturas por ciclo | `limit_minor`, `closing_day`, `due_day`; fatura: `period_start`, `period_end`, `due_date`, `status` | lançamentos |
-| `categories` | Ganho ou gasto, um nível de subcategoria | `kind`, `parent_id`, `color`, `icon` | lançamentos, orçamentos |
-| `transactions` | Ganho, gasto ou perna de transferência | ver diagrama | quase todas |
-| `recurrences` | Regra de repetição; `is_subscription` para assinaturas | `rrule` simplificada, `start`, `end`, `template` | lançamentos |
-| `budgets` | Planejado por categoria e mês, individual ou de grupo | `month`, `category_id`, `amount_minor`, `group_id?` | categoria |
-| `assets`, `investment_movements`, `price_quotes` | Ativo, movimentos (aporte, resgate, venda, provento, taxa) e cotações | `class`, `ticker`, `indexer`, `rate`; movimento: `qty`, `unit_price_minor` | conta corretora |
-| `goals`, `goal_movements` | Cofrinhos e metas | `target_minor`, `deadline`, `account_id` | — |
-| `debts`, `debt_payments` | Financiamento ou empréstimo | `principal_minor`, `rate_monthly_bps`, `term`, `system` (`SAC`/`PRICE`), `start_date` | — |
-| `wishlists`, `wishlist_items` | Lista de desejos | item: `price_minor`, `currency`, `installments`, `priority`, `url` | grupo opcional |
-| `scenarios`, `scenario_items` | Simulações | item: `kind`, `amount_minor`, `start_month`, `months`, `wishlist_item_id?` | — |
-| `trips` | Viagem | `currency`, `budget_minor`, `start`, `end`, `group_id` | lançamentos |
-| `fx_rates` | Câmbio por data | `base`, `quote`, `date`, `rate` (decimal string) | — |
-| `import_batches`, `import_mappings` | Lote importado e mapeamento salvo por banco | `bank`, `format`, `columns` | lançamentos |
+Leitura: quase tudo converge para `transactions`. Faturas, pagamentos de financiamento, movimentos de cofrinho e parcelas não têm tabela própria: são lançamentos com a chave certa preenchida. O que é **derivado** (fatura, limite usado, saldo, previsão de faturas, renda comprometida, projeção de 12 meses) é calculado no domínio a cada leitura e nunca gravado (ADR-12).
 
-**Ciclo de vida da fatura**
+| Coleção (`fpc:v1:*`) | Descrição | Campos-chave | Relações |
+|---|---|---|---|
+| `profiles` *(compartilhada)* | Perfil (simulado no MVP; `auth.users` na v1) | `name`, `base_currency`, `monthly_income_minor` | dono de quase tudo |
+| `groups`, `group_members` *(membros compartilhados)* | Grupo e membros com regra de divisão | `split_rule` (`income_proportional`/`custom`), `monthly_budget_minor`, `share_bps` | perfis |
+| `accounts` | Corrente, poupança, carteira, corretora, VR, VA | `type`, `opening_balance_minor`, `opening_date`, `shared_group_ids` | lançamentos |
+| `cards` | Cartão de crédito | `limit_minor`, `closing_day`, `due_day`, `payment_account_id` | lançamentos (`card_id`, `to_card_id`) |
+| `categories` | Ganho ou gasto, um nível de subcategoria | `kind`, `parent_id`, `color`, `icon` | lançamentos, orçamentos |
+| `transactions` | Ganho, gasto, transferência, pagamento de fatura, depósito em cofrinho | ver diagrama | quase todas |
+| `recurrences` | Regra de repetição; `is_subscription` para assinaturas | `frequency`, `start_date`, `end_date`, `active`, `skipped_dates` | lançamentos previstos |
+| `budgets` | Planejado por categoria e mês | `month`, `category_id`, `planned_minor` | categoria |
+| `goals` | Cofrinhos e metas | `target_minor`, `due_date`, `account_id` | lançamentos (`to_goal_id`/`from_goal_id`) |
+| `debts` | Financiamento ou empréstimo | `principal_minor`, `monthly_rate_ppm`, `installments`, `system` (`price`/`sac`), `first_due_date`, `extra_payments` | lançamentos (`debt_id`) |
+| `assets`, `asset_trades` | Ativo (com último preço em `price_micros`) e operações (compra, venda, provento) | `asset_class`, `ticker`, `fixed_index` (`cdi`/`pre`/`ipca`/`selic`), `fixed_rate_ppm`; operação: `kind`, `income_type` | conta corretora, lançamentos |
+| `wish_lists`, `wish_items` | Lista de desejos | item: `price_minor`, `installments`, `priority`, `purchased` | grupo opcional |
+| `scenarios` | Simulações, com ajustes embutidos (`adjustments`) | `type`, `monthly_delta_minor`, `start_month`, `months`, `item_id` | itens de desejo |
+| `trips`, `trip_expenses` | Viagem e gastos planejados; efetivar cria lançamentos | `budget_minor`, `start_date`, `end_date`, `group_id`; gasto: `transaction_ids` | lançamentos |
+| `fx_rates` *(compartilhada)* | Câmbio por moeda e data | `currency`, `date`, `brl_micros`, `source` (`manual`/`api`) | — |
+| `settings` | Preferências do perfil: índices e token da brapi | `selic_annual_ppm`, `cdi_annual_ppm`, `ipca_annual_ppm`, `indexes_source` (`manual`/`bcb`), `indexes_fetched_on`, `indexes_ref`, `brapi_token` | perfil |
+| `import_profiles` | Mapeamento de colunas salvo por banco | `date_column`, `amount_column`, `date_format`, `invert_sign` | — |
+
+**Compartilhamento com grupos:** não existe a tabela `shares` prevista na v1.0. O compartilhamento é um campo na própria entidade: `group_id` (lançamentos, recorrências, listas de desejo, viagens) e `shared_group_ids` (contas). As visões de grupo leem com `listAllProfiles()` e filtram por esses campos; na v1, essa regra vira política de RLS.
+
+**Ciclo de vida da fatura (derivado, sem tabela)**
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Aberta
-  Aberta --> Fechada: data de fechamento
-  Fechada --> Paga: pagamento integral registrado
-  Fechada --> ParcialmentePaga: pagamento parcial
+  [*] --> Futura: há compras ou recorrências previstas para o invoice_month
+  Futura --> Aberta: o mês da fatura chega
+  Aberta --> Fechada: passou o dia de fechamento
+  Fechada --> ParcialmentePaga: transferência to_card_id menor que o total
+  Fechada --> Paga: transferências to_card_id cobrem o total
   ParcialmentePaga --> Paga: saldo quitado
-  Fechada --> Vencida: passou o vencimento sem pagamento
-  Vencida --> Paga: pagamento registrado
   Paga --> [*]
 ```
 
-**Migração de schema e seed:** `fpc:meta.schemaVersion` + funções `migrate_vN_to_vN+1` em `data/local/migrations.ts`, executadas ao abrir o app e antes de importar um backup antigo. Seed opcional de categorias padrão (pt-BR) ao criar um perfil.
+Leitura: o estado não é gravado. `invoiceClosingDate` e `invoiceDueDate` dizem em que fase a fatura está; `invoiceSummary` soma compras e pagamentos; `projectedCardCharges` acrescenta as recorrências que ainda não viraram lançamento. "Vencida" ainda não é sinalizada na interface (seção 20).
 
-**Ciclo de vida e LGPD:** no MVP os dados nunca saem do navegador; "excluir perfil" remove todas as chaves do perfil. Na v1: exclusão de conta apaga os dados do usuário em cascata; membros convidados podem sair de um grupo e retirar seus compartilhamentos; base legal: execução do serviço a pedido do titular.
+**Migração de schema e seed:** `fpc:meta.schemaVersion` (hoje 1) e `SCHEMA_VERSION` no backup; um backup de versão mais nova é recusado. Não existe `migrations.ts`: campos novos entram com `default()` no schema Zod e são preenchidos na primeira leitura (migração aditiva). Exemplo: na v1.2, `settings` ganhou `selic_annual_ppm` e `indexes_*` sem quebrar dados antigos. Mudança não aditiva (renomear ou remover campo) exige subir a versão e criar a primeira função de migração. Seed: categorias padrão em pt-BR (`domain/default-categories.ts`) ao criar um perfil.
+
+**Ciclo de vida e LGPD:** no MVP os dados nunca saem do navegador; para as APIs de mercado só vão códigos de ativos, moedas e séries. O token da brapi fica em `settings` no `localStorage` e entra no backup JSON. Na v1: exclusão de conta apaga os dados do usuário em cascata; membros convidados podem sair de um grupo e retirar seus compartilhamentos; base legal: execução do serviço a pedido do titular.
 
 ---
 
 ## 11. Visão de execução e fluxo de dados (Data Flow) — obrigatória
+
+`Implementado`. Sete fluxos, escolhidos por ensinarem as regras que mais pesam: a fatura, os previstos, a importação, a falha de dependência externa, a troca de perfil e as projeções derivadas.
 
 ### 11.1 Lançar um gasto no cartão parcelado (RF-01, RF-46)
 
 ```mermaid
 sequenceDiagram
   actor U as Usuário
-  participant F as Formulário (RHF + Zod)
-  participant D as domain/invoices
-  participant Q as TanStack Query
-  participant R as TransactionRepository
+  participant F as TransactionForm
+  participant D as domain/ledger
+  participant R as repositories.transactions
   participant LS as localStorage
+  participant Q as TanStack Query
   U->>F: valor, cartão, 3x, categoria, data
-  F->>D: splitInstallments(money, 3) + invoiceFor(card, date)
-  D-->>F: 3 parcelas com invoice_id de cada ciclo
-  F->>Q: mutate(createMany)
-  Q->>R: createMany(parcelas)
-  R->>LS: grava fpc:v1:transactions (uma única escrita)
-  R-->>Q: ok
-  Q-->>U: invalida faturas, saldo e dashboard
+  F->>D: invoiceMonthFor(cartão, data)
+  D-->>F: mês da 1ª fatura (data após o fechamento → mês seguinte)
+  F->>D: splitInstallments(total, 3, 1ª fatura)
+  D-->>F: 3 parcelas, uma por invoice_month, centavos na última
+  F->>R: createMany(parcelas com o mesmo installment.series_id)
+  R->>LS: setItem fpc:v1:transactions (uma escrita)
+  F->>Q: invalidateQueries(transactions)
+  Q-->>U: faturas, limite, saldo e Painel recalculados
 ```
 
-Transacional: as N parcelas são gravadas numa única escrita da coleção (tudo ou nada). Arredondamento: a diferença de centavos vai para a última parcela.
+Transacional: as N parcelas entram numa única escrita da coleção (tudo ou nada). Não é idempotente: enviar o formulário duas vezes cria duas compras. A fatura não é gravada: é o filtro `card_id + invoice_month` (ADR-12).
 
-### 11.2 Materializar recorrências ao abrir o app (RF-54)
+### 11.2 Materializar e alinhar recorrências ao abrir o app (RF-53, RF-54)
 
 ```mermaid
 sequenceDiagram
-  participant A as App (bootstrap)
-  participant RR as RecurrenceRepository
+  participant S as useRecurrenceSync (AppShell)
   participant D as domain/recurrence
-  participant TR as TransactionRepository
-  A->>RR: listActive(perfil)
-  RR-->>A: regras
-  A->>D: occurrencesUntil(regra, hoje + 60 dias)
-  D-->>A: datas esperadas
-  A->>TR: existsByKey(recurrence_id, data)
-  A->>TR: createMany(só as que faltam, status = planned)
+  participant R as repositories.transactions
+  S->>S: espera recurrences, transactions e cards carregarem
+  loop cada regra
+    S->>D: missingOccurrences(regra, existentes, início do mês, fim do mês seguinte)
+    D-->>S: datas sem lançamento (ignora skipped_dates e regras pausadas)
+    S->>D: plannedFields(regra, cartão, data)
+    D-->>S: conta ou cartão, invoice_month pelo fechamento, valor, categoria
+  end
+  S->>D: plannedDrift(regras, cartões, lançamentos, início do mês)
+  D-->>S: previstos que não batem mais com a regra (ex.: mudou de conta para cartão)
+  S->>R: createMany(faltantes) e update(cada previsto desalinhado)
+  S->>S: invalida transactions
 ```
 
-Idempotente: a chave natural `recurrence_id + data` impede duplicar, mesmo que o app abra várias vezes ou em duas abas. Na v1, o mesmo código roda numa Netlify Scheduled Function diária, com índice único no Postgres.
+Idempotente: a chave natural `recurrence_id + data` impede duplicar quando o app abre várias vezes; um `useRef` evita duas execuções simultâneas na mesma aba. Lançamentos realizados (`done`) e previstos de meses passados nunca são alterados. Além desta janela, as ocorrências são **projetadas em leitura** (11.6), não gravadas. Na v1, o mesmo código pode rodar numa Scheduled Function, com índice único no Postgres.
 
 ### 11.3 Importar extrato (RF-56, RF-57)
 
 ```mermaid
 sequenceDiagram
   actor U as Usuário
-  participant I as features/imports
-  participant P as Parser (OFX/CSV/XLSX)
-  participant D as domain/categorize + dedupe
-  participant TR as TransactionRepository
-  U->>I: arquivo + conta/cartão
-  I->>P: parse(arquivo, mapeamento salvo do banco)
-  P-->>I: linhas normalizadas (Money, data, descrição)
-  I->>TR: listByAccount(período do arquivo)
-  I->>D: suggestCategory(linhas, histórico) e findDuplicates(linhas, existentes)
-  D-->>I: sugestões + possíveis duplicados
-  I-->>U: revisão (aceitar, editar, ignorar)
-  U->>I: confirmar
-  I->>TR: createMany(aceitas, import_batch_id)
+  participant I as ImportPage
+  participant P as domain/import + read-excel-file
+  participant R as repositories.transactions
+  U->>I: arquivo (OFX, CSV ou XLSX) + conta ou cartão
+  I->>P: parseOfx ou parseCsv; XLSX via import() sob demanda
+  P-->>I: cabeçalhos e linhas
+  I->>P: guessMapping / mapRows (mapeamento salvo em import_profiles)
+  P-->>I: linhas normalizadas (data, descrição, valor em centavos)
+  I->>P: isPossibleDuplicate(linha, existentes) e suggestCategory(descrição, histórico)
+  P-->>I: marca de duplicado + categoria sugerida
+  I-->>U: revisão (incluir, editar categoria, ignorar)
+  U->>I: importar
+  I->>R: createMany(selecionadas, import_id = id externo)
 ```
 
-Duplicado = mesmo valor, mesma conta e data a até 2 dias de distância (ajustável). Desfazer: excluir o `import_batch` remove o lote inteiro.
+Duplicado = mesmo valor e mesmo sentido a ±1 dia, ou o mesmo id externo do OFX (`import_id`). Linhas marcadas como duplicadas vêm desmarcadas. Não há "desfazer lote": não existe entidade de lote (seção 18).
 
-### 11.4 Atualizar cotações, com falha da API (RF-27)
+### 11.4 Atualizar cotações e índices, com falha da API (RF-27, RF-28)
 
 ```mermaid
 sequenceDiagram
-  participant UI as Investimentos
-  participant M as MarketDataProvider
-  participant C as Cache (price_quotes)
-  participant API as API externa (proxy do Vite)
-  UI->>M: getQuotes(tickers)
-  M->>C: cotações com menos de 15 min?
-  alt cache válido
-    C-->>M: cotações
-  else cache vencido
-    M->>API: GET (timeout 8 s, 1 retentativa)
-    alt sucesso
-      API-->>M: JSON validado por Zod
-      M->>C: grava cotações
-    else falha ou limite
-      M->>C: última cotação conhecida
-      M-->>UI: aviso "cotação de <data>" + opção de informar manualmente
+  actor U as Usuário
+  participant UI as Investimentos / Configurações
+  participant M as quotes.ts · bcb.ts
+  participant API as API pública
+  participant R as repositories (assets, fx_rates, settings)
+  U->>UI: Atualizar cotações / Buscar do Banco Central
+  UI->>M: fetchPrices(ativos, token) / fetchBcbIndexes()
+  par uma chamada por ticker ou série
+    M->>API: HTTPS GET (BCB: timeout 15 s)
+    alt resposta válida
+      API-->>M: JSON
+      M->>M: interpreta (BCB: parseSgs)
+    else erro, timeout ou formato inesperado
+      M->>M: marca como falha
     end
   end
-  M-->>UI: cotações
+  M-->>UI: encontrados e falhas
+  UI->>R: grava só os encontrados
+  UI-->>U: toast de sucesso, aviso parcial ("valor anterior mantido") ou erro
 ```
 
-### 11.5 Trocar de perfil (grupos simulados, RF-59)
+Ponto de falha e recuperação: cada ticker ou série é independente, e uma falha não derruba as outras. O que falhou mantém o último valor gravado e pode ser informado à mão. Não há retentativa automática nem cache em memória: o "cache" é o último valor persistido. Ações e FIIs sem token da brapi vão direto para "falhas".
 
-O seletor grava `activeProfileId` no Zustand (persistido), limpa o cache do TanStack Query e todos os repositórios passam a filtrar por esse perfil e pelos grupos dele. Na v1, o perfil ativo vem da sessão do Supabase Auth e o filtro é feito pela RLS.
+### 11.5 Atualização diária dos índices (RF-28)
+
+```mermaid
+sequenceDiagram
+  participant S as useIndexesSync (AppShell)
+  participant D as domain/indexes
+  participant M as bcb.ts
+  participant R as repositories.settings
+  S->>D: indexesStale(settings, hoje)?
+  alt indexes_source = bcb e não buscado hoje
+    S->>M: fetchBcbIndexes() (séries 432, 4389, 13522)
+    M-->>S: leituras que chegaram
+    S->>D: bcbPatch(settings, leituras, hoje)
+    D-->>S: valores, datas de referência e fetched_on
+    S->>R: update(settings)
+  else manual ou já buscado hoje
+    S->>S: nada a fazer
+  end
+```
+
+A busca automática só acontece depois que o usuário escolhe o Banco Central uma vez; editar um índice à mão volta para `manual` e desliga a atualização (ADR-11). Falha silenciosa: mantém os valores e só tenta de novo quando o app for aberto outra vez.
+
+### 11.6 Faturas futuras e renda comprometida (RF-32, RF-47)
+
+```mermaid
+sequenceDiagram
+  participant P as CardsPage / Painel
+  participant CF as domain/card-forecast
+  participant PL as domain/plan
+  P->>CF: projectedCardCharges(cartão, recorrências, lançamentos, hoje, +12 faturas)
+  CF-->>P: cobranças previstas por invoice_month (pelo dia de fechamento)
+  P->>PL: monthInputs(dados, 13)
+  PL-->>P: por mês: ganhos, comprometido (cartões, contas, financiamentos), orçamento
+  P->>PL: commitmentOf(próximo mês, renda do perfil)
+  PL-->>P: total, partes, renda usada e % comprometido
+```
+
+Tudo é calculado em leitura e nada é gravado (ADR-12). As cobranças previstas aparecem com o selo "Previsto" e não entram no limite usado nem no valor de "Pagar fatura". A renda do % é a prevista para o mês (recorrências e lançamentos de ganho); sem ela, vale `profiles.monthly_income_minor`.
+
+### 11.7 Trocar de perfil (grupos simulados, RF-59)
+
+O seletor grava `activeProfileId` no Zustand (persistido) e invalida todo o cache do TanStack Query. A chave de cada consulta inclui o perfil, então os repositórios passam a filtrar pelo novo `owner_id`; as visões de grupo leem todos os perfis com `listAllProfiles()` e filtram por `group_id` e `shared_group_ids`. Na v1, o perfil ativo vem da sessão do Supabase Auth e o filtro é feito pela RLS.
 
 ---
 
 ## 12. Integrações e contratos
 
-| Integração | Endpoint (a confirmar na implementação) | Autenticação | Timeout / retentativa | Quando cai | Versionamento |
-|---|---|---|---|---|---|
-| Cotações B3 (brapi.dev) | `/api/quote/{tickers}` | Token em `.env.local` (MVP) / variável no Netlify (v1) | 8 s, 1 retentativa | Última cotação + entrada manual | Validar resposta com Zod; falha de schema = tratada como queda |
-| BCB SGS | `/dados/serie/bcdata.sgs.{codigo}/dados` (CDI, Selic, IPCA) | Nenhuma | 8 s, 1 retentativa | Última série em cache | Idem |
-| Câmbio | PTAX (BCB) ou AwesomeAPI | Nenhuma | 8 s | Última cotação + manual | Idem |
-| Cripto | CoinGecko `simple/price` | A confirmar | 8 s | Última cotação | Idem |
-| Ações internacionais | `A definir` | `A definir` | 8 s | Última cotação + manual | Idem |
+`Implementado`, exceto ações internacionais. Todas as chamadas são `GET` direto do navegador (as quatro APIs respondem com `access-control-allow-origin`); só vão códigos de ativos, moedas e séries.
 
-Todas as integrações ficam atrás da interface `MarketDataProvider`, com um adaptador por fonte. No MVP, as chamadas passam pelo `server.proxy` do Vite (`/proxy/brapi`, `/proxy/bcb`…) para evitar CORS; o token fica em `.env.local` (fora do Git). **Atenção:** variáveis `VITE_*` vão para o bundle; isso é aceitável só no uso local. Na v1, as mesmas rotas `/proxy/*` viram Netlify Functions e o token sai do front.
+| Integração | Endpoint | Autenticação | Limites de taxa | Timeout / retentativa | Quando cai | Contrato |
+|---|---|---|---|---|---|---|
+| Cotações B3 (brapi.dev) | `https://brapi.dev/api/quote/{TICKER}`, um ticker por chamada; Ibovespa: `/api/quote/%5EBVSP?range=5y\|1y\|3mo&interval=1d` | Token do usuário na query (`settings.brapi_token`) | Os do plano gratuito da brapi (a confirmar) | Sem timeout explícito; Ibovespa tenta 3 intervalos | Ticker vai para "falhas"; último `price_micros` mantido; preço manual | Lê `results[0].regularMarketPrice` e `historicalDataPrice`; campo ausente = falha |
+| Banco Central (SGS) | `https://api.bcb.gov.br/dados/serie/bcdata.sgs.{432\|4389\|13522}/dados/ultimos/1?formato=json` | Nenhuma | Não documentados; no máximo 3 chamadas por dia por usuário | 15 s (`AbortSignal.timeout`); sem retentativa | Série mantém o valor anterior; aviso parcial ou erro na tela | `[{ data: "dd/MM/aaaa", valor: "13.65" }]`; validado por `parseSgs` (formato e faixa 0–1000%) |
+| Câmbio (AwesomeAPI) | `https://economia.awesomeapi.com.br/json/last/{USD-BRL,EUR-BRL,…}` | Nenhuma | Não documentados | Sem timeout explícito | Mantém a última cotação em `fx_rates`; cotação manual | `{ USDBRL: { code, bid } }`; `bid` zerado ou inválido é ignorado |
+| Cripto (CoinGecko) | `https://api.coingecko.com/api/v3/simple/price?ids=…&vs_currencies=…` | Nenhuma (endpoint público) | Baixo no plano público | Sem timeout explícito | Ativo vai para "falhas"; preço manual | `{ [id]: { [moeda]: preço } }` |
+| Ações internacionais | `A definir` | `A definir` | — | — | Hoje: só preço manual | `Planejado` |
+
+Séries do Banco Central usadas: **432** = meta Selic (% a.a.), **4389** = CDI anualizado na base 252 (% a.a.), **13522** = IPCA acumulado em 12 meses (%). São premissas anuais para estimar a renda fixa (RF-28), não a rentabilidade histórica exata do período.
+
+Versionamento: nenhuma dessas APIs é versionada no caminho. Mudança de formato aparece como falha da integração, nunca como valor errado gravado. **Segredo:** o token da brapi fica no `localStorage` (é digitado em Configurações; não há `.env`), viaja na URL e entra no backup JSON. Aceitável para uso pessoal; na v1 sai do front para uma Netlify Function (seção 21).
 
 ---
 
@@ -474,50 +571,64 @@ flowchart LR
   subgraph MVP["MVP (agora)"]
     DEV["Notebook do Lucas<br/>npm run dev (Vite :5173)"]
     BRW["Navegador<br/>SPA + localStorage"]
-    DEV -->|"HTTP localhost"| BRW
-    DEV -->|"proxy HTTPS /proxy/*"| APIS["APIs de mercado"]
+    DEV -->|"HTTP localhost: bundle JS"| BRW
+    BRW -->|"HTTPS GET direto (CORS)"| APIS["brapi · BCB · AwesomeAPI · CoinGecko"]
   end
   subgraph V1["v1 (planejado)"]
     NET["Netlify CDN<br/>build estático"]
-    FN["Netlify Functions<br/>/proxy/* + agendadas"]
+    FN["Netlify Functions<br/>/proxy/brapi + agendadas"]
     SB["Supabase<br/>Postgres + Auth + RLS"]
     B2["Navegador"] -->|"HTTPS"| NET
     B2 -->|"HTTPS supabase-js (JWT)"| SB
     B2 -->|"HTTPS /proxy/*"| FN
-    FN -->|"HTTPS token no servidor"| APIS2["APIs de mercado"]
+    B2 -->|"HTTPS GET direto: BCB, câmbio, cripto"| APIS2["APIs públicas sem chave"]
+    FN -->|"HTTPS token no servidor"| BR2["brapi"]
     FN -->|"service role (só servidor)"| SB
   end
 ```
 
-Leitura: no MVP tudo roda no notebook; as únicas chamadas para fora são de cotação. Na v1, o navegador fala direto com o Supabase (protegido por RLS) e com as funções do Netlify; a chave de serviço do Supabase e os tokens de APIs nunca vão para o navegador.
+Leitura: no MVP o Vite só entrega o bundle; os dados nunca saem do navegador e as chamadas de mercado vão direto do navegador às APIs. Na v1, o navegador fala direto com o Supabase (protegido por RLS) e com as APIs públicas que não exigem chave; só a brapi, que exige token, passa por uma Function. A chave de serviço do Supabase e os tokens nunca vão para o navegador.
 
 | Ambiente | Como roda | Dados | Diferenças |
 |---|---|---|---|
-| Desenvolvimento (MVP) | `npm run dev` | `localStorage` + `.env.local` | Proxy do Vite; sem login |
+| Desenvolvimento (MVP) | `npm run dev` | `localStorage` do navegador | Sem login; token da brapi digitado em Configurações |
+| Testes (MVP) | `npm test` (Vitest) e `npm run e2e` (Playwright sobe o Vite em :5173) | Contexto de navegador novo (e `localStorage` vazio) a cada teste | APIs de mercado simuladas com `page.route` onde o teste depende delas |
 | Preview (v1) | Deploy Previews do Netlify por branch | Projeto Supabase de desenvolvimento | Dados de teste |
 | Produção (v1) | Netlify (branch `main`) | Projeto Supabase de produção | Login real, backups do Supabase |
 
-**CI/CD (planejado):** GitHub Actions em cada PR: `npm run lint`, `tsc --noEmit`, `vitest run --coverage` (portão: 90% em `src/domain`), `playwright test` (com axe). Na v1, o Netlify faz build e deploy da `main`; rollback pelo "Publish deploy" de uma versão anterior. Segredos: `.env.local` no MVP; variáveis de ambiente do Netlify e secrets do Supabase na v1 — valores nunca entram no repositório nem neste documento.
+**CI/CD:** `Planejado` — não há `.github/workflows` nem `netlify.toml`. Hoje os portões são locais e manuais antes de cada commit: `npm run lint` (oxlint), `npm run typecheck` (`tsc -b`), `npm test` e `npm run e2e`. Plano: GitHub Actions em cada PR com os mesmos comandos e `vitest run --coverage` (portão: 90% em `src/domain`); na v1, o Netlify faz build e deploy da `main` e o rollback é o "Publish deploy" de uma versão anterior. Segredos: no MVP, só o token da brapi, guardado pelo próprio usuário no `localStorage`; na v1, variáveis de ambiente do Netlify e secrets do Supabase. Valores nunca entram no repositório nem neste documento.
 
 ---
 
 ## 14. Conceitos transversais
 
-- **Segurança:** MVP sem rede para dados do usuário; nenhum `dangerouslySetInnerHTML`; arquivos importados processados só em memória e validados por Zod; tamanho máximo de upload (5 MB). v1: Supabase Auth (e-mail com link mágico ou senha), RLS em todas as tabelas com políticas "dono ou membro do grupo via `shares`", `service_role` só em Functions.
-- **Tratamento de erros:** erros de domínio tipados (`ValidationError`, `NotFoundError`, `QuotaExceededError`, `MarketDataUnavailable`); a UI mostra toast com ação ("tentar de novo", "exportar backup"); erros inesperados vão para um Error Boundary por rota.
-- **Logs e métricas:** MVP: `console` estruturado em desenvolvimento e os eventos de produto do PRD (seção 13) gravados localmente. v1: logs do Netlify e do Supabase; ferramenta de monitoramento `A definir`.
-- **Cache e desempenho:** TanStack Query com `staleTime` de 5 min para dados locais (invalidados nas mutações) e 15 min para cotações; listas virtualizadas; agregações de dashboard memorizadas por mês.
-- **Transações e consistência:** no MVP, cada mutação reescreve a coleção inteira numa única operação síncrona (atômica por coleção); operações que tocam duas coleções (transferência, pagamento de fatura) usam uma escrita "multi-chave" com rollback em memória. v1: funções RPC do Postgres para essas operações.
-- **Concorrência:** o evento `storage` sincroniza abas abertas (invalida o cache do TanStack Query quando outra aba grava).
-- **Moeda, fuso e datas:** `Money { amountMinor, currency }`; conversão por `fx_rates` da data do lançamento; datas de calendário como `YYYY-MM-DD` (sem hora) para evitar erro de fuso; exibição pt-BR.
-- **Estratégia de testes:** TDD no domínio (Vitest, 91 testes), com os critérios de aceite do PRD como casos; teste do repositório local (a mesma suíte deve rodar contra o Supabase na v1); E2E com Playwright (30 testes): um arquivo por fase com os fluxos do PRD, axe (WCAG 2.2 AA) em cada fluxo, celular (Pixel 7) passando por todas as telas sem rolagem horizontal, e "reduzir movimento". Os testes falham em qualquer erro ou aviso no console.
-- **Versionamento de dados:** `schemaVersion` no localStorage e no JSON de backup; migrações sempre para frente.
+Conferido em 2026-12-09. Onde o planejado na v1.0 não foi construído, isso está dito.
+
+- **Segurança:** os dados do usuário não saem do navegador; para fora só vão códigos de ativos, moedas e séries. Nenhum `dangerouslySetInnerHTML`; arquivos importados são lidos só em memória e cada linha é validada pelo schema Zod antes de gravar. Não há limite de tamanho de upload (o 5 MB da v1.0 não foi implementado). Perfis simulados não têm senha: quem abre o navegador vê todos os perfis. O token da brapi fica em texto no `localStorage` e no backup. v1: Supabase Auth, RLS em todas as tabelas com política "dono ou membro do grupo do `group_id`/`shared_group_ids`", `service_role` só em Functions.
+- **Tratamento de erros:** erros tipados só na camada de dados (`CorruptCollectionError`, `StorageFullError`, `NotFoundError`); validação de formulário com mensagens em pt-BR junto ao campo; falhas de rede viram retorno `{ encontrados, falhas }` e toast (sonner) com sucesso, aviso parcial ou erro. Não existe Error Boundary: um erro inesperado de renderização derruba a tela (dívida técnica).
+- **Logs e métricas:** não há telemetria nem eventos de produto no MVP. Os testes e2e falham em qualquer erro ou aviso de console, que funciona como o "alarme" do ambiente local. v1: logs do Netlify e do Supabase; ferramenta de monitoramento `A definir`.
+- **Cache e desempenho:** TanStack Query com `staleTime: Infinity` e `retry: false`; cada mutação invalida a coleção afetada. Valores derivados (saldos, faturas, projeções, renda comprometida) são recalculados com `useMemo` a cada mudança. Não há cache de cotações: vale o último valor gravado. O XLSX é carregado sob demanda (`import()`); o resto do app vai num bundle único (dívida técnica). Listas não são virtualizadas.
+- **Transações e consistência:** cada mutação reescreve a coleção inteira numa operação síncrona (atômica por coleção). Transferência e pagamento de fatura são **um** lançamento (com `to_account_id`/`to_card_id`), então não tocam duas coleções. Operações que tocam duas coleções (operação de investimento + movimento na conta; efetivar gasto de viagem) gravam em sequência **sem rollback**: se a segunda falhar, a primeira fica (risco baixo no `localStorage`; na v1, viram RPCs do Postgres).
+- **Concorrência e segundo plano:** os sincronizadores (`useRecurrenceSync`, `useIndexesSync`) rodam ao abrir o app, com trava por `useRef` contra execução dupla na mesma aba. Não há sincronização entre abas: o evento `storage` previsto na v1.0 não foi implementado, então duas abas abertas podem mostrar dados desatualizados até recarregar. O evento próprio `fpc:changed` só atualiza o aviso de armazenamento na mesma aba.
+- **Moeda, fuso e datas:** `Money { amountMinor, currency }`; lançamentos em moeda estrangeira guardam `fx_to_brl_micros` do dia; contas em outra moeda usam a cotação mais recente de `fx_rates`. Datas de calendário como `YYYY-MM-DD` e meses como `YYYY-MM`, sem hora; "hoje" vem do relógio local do navegador (o `@date-fns/tz` está instalado, mas não é usado). Exibição pt-BR (`Intl`, date-fns `ptBR`).
+- **Estratégia de testes:** TDD no domínio com Vitest (109 testes em 13 arquivos em 2026-12-09), com os critérios de aceite do PRD como casos; teste do repositório local (a mesma suíte deve rodar contra o Supabase na v1). E2E com Playwright (36 testes): um arquivo por fase com os fluxos do PRD, axe (WCAG 2.2 AA) em cada fluxo, celular (Pixel 7) passando por todas as telas sem rolagem horizontal, e "reduzir movimento". APIs externas são simuladas com `page.route` quando o teste depende delas. Os testes falham em qualquer erro ou aviso no console. Tudo roda localmente antes de cada commit; não há CI (seção 13).
+- **Versionamento de dados:** `schemaVersion` no `localStorage` e no backup; migração aditiva por `default()` do Zod; backup de versão mais nova é recusado (seção 10).
 
 ---
 
 ## 15. Observabilidade e operação
 
-MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configurações com uso do `localStorage`, data do último backup, status de cada provedor de cotação e versão do schema. Backup: exportação JSON manual com lembrete semanal; teste de restauração em perfil vazio faz parte da definição de pronto. v1: SLO e alertas `A definir` conforme os planos do Netlify e do Supabase; backups diários do Supabase (conforme o plano) e exportação JSON mantida.
+MVP: sem SLO (app local, um usuário). Saúde observável no próprio app:
+- **Configurações:** uso do `localStorage` e data do último backup.
+- **Aviso no topo** quando o armazenamento passa de 80% da cota estimada.
+- **Origem e data dos índices** (Banco Central ou manual, com a data de referência de cada série) e de cada cotação de câmbio (buscada ou manual).
+- **Falhas de cotação** listadas na tela de Investimentos, com campo para preço manual.
+
+Ainda não existem o status por provedor nem a versão do schema na tela, previstos na v1.0.
+
+Backup: exportação JSON manual, sem lembrete automático (o lembrete semanal previsto não foi implementado). A restauração recusa backups de versão mais nova, e o teste de ida e volta está em `data/backup.test.ts`. RPO = tempo desde o último backup exportado; RTO = minutos (importar o JSON). Responsável: o próprio usuário.
+
+v1: SLO e alertas `A definir` conforme os planos do Netlify e do Supabase; backups diários do Supabase (conforme o plano) e exportação JSON mantida.
 
 ---
 
@@ -532,9 +643,12 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 | ADR-05 | TanStack Query sobre os repositórios | 2026-12-06 | Aceita |
 | ADR-06 | Esquema relacional espelhando o Postgres desde o MVP | 2026-12-06 | Aceita |
 | ADR-07 | Perfis simulados para testar grupos no MVP | 2026-12-06 | Aceita |
-| ADR-08 | Recorrências materializadas sob demanda e idempotentes | 2026-12-06 | Aceita |
+| ADR-08 | Recorrências materializadas sob demanda e idempotentes | 2026-12-06 | Substituída por ADR-13 |
 | ADR-09 | shadcn/ui + ReUI + Recharts para a interface | 2026-12-06 | Aceita |
 | ADR-10 | Supabase + Netlify Functions como backend da v1 | 2026-12-06 | Proposta |
+| ADR-11 | Selic, CDI e IPCA do Banco Central, direto do navegador, com atualização diária opcional | 2026-12-09 | Aceita |
+| ADR-12 | Faturas, previsões e totais derivados em leitura, sem tabela própria | 2026-12-09 | Aceita (registra decisão já praticada desde a Fase 1) |
+| ADR-13 | Recorrências: janela até o fim do mês seguinte, previstos seguem a regra, o resto é projetado | 2026-12-09 | Aceita |
 
 **ADR-01 — SPA React + Vite, sem servidor no MVP**
 - **Contexto:** o autor quer validar o produto localmente antes de qualquer infraestrutura e escolheu React com Vite.
@@ -583,6 +697,7 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 - **Decisão:** ao abrir o app, materializar ocorrências até 60 dias à frente, com chave `recurrence_id + data`.
 - **Alternativas:** calcular recorrências só na leitura, sem gravar (recusado: complica edição de uma ocorrência e conciliação).
 - **Consequências:** na v1, a mesma função roda agendada; índice único no Postgres garante a idempotência.
+- **Status:** Substituída por ADR-13 em 2026-12-09 (a janela implementada é outra e os previstos passaram a seguir as edições da regra).
 
 **ADR-09 — shadcn/ui + ReUI + Recharts**
 - **Contexto:** app com muitas tabelas, filtros e gráficos; visual "amigável e colorido" com acessibilidade AA.
@@ -595,6 +710,24 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 - **Decisão proposta:** sem API própria; o front fala com o Supabase (RLS) e com Netlify Functions para proxy de cotações, tarefas agendadas e operações privilegiadas.
 - **Alternativas:** API Node/NestJS ou Python/FastAPI hospedada fora (Render, Railway) — recusada por ora: mais uma peça para manter sem ganho claro.
 - **Consequências:** regras de acesso vivem nas políticas de RLS (precisam de testes); a decisão final fica para quando o autor pedir a ligação (seção 21).
+
+**ADR-11 — Índices do Banco Central direto do navegador, com atualização diária opcional**
+- **Contexto:** a renda fixa (RF-28) usa premissas anuais de CDI, IPCA e, com o Tesouro Selic, Selic. Digitá-las à mão deixava os valores velhos sem que o usuário percebesse. O SGS do Banco Central é público, gratuito, sem chave e responde com CORS liberado (verificado em 2026-12-09).
+- **Decisão:** buscar o último valor das séries 432 (meta Selic), 4389 (CDI anualizado) e 13522 (IPCA em 12 meses) direto do navegador (`features/settings/bcb.ts`), interpretando no domínio (`domain/indexes.ts`). O botão "Buscar do Banco Central" grava os valores e passa `indexes_source` para `bcb`; a partir daí, `useIndexesSync` atualiza uma vez por dia ao abrir o app. Editar um índice à mão volta para `manual` e desliga a atualização. A Selic virou indexador de renda fixa (`fixed_index = 'selic'`, Selic + taxa).
+- **Alternativas consideradas:** proxy do Vite ou Function (recusada: o SGS aceita CORS e não tem segredo); atualizar sempre, sem opção (recusada: apagaria premissas que o usuário escolheu digitar, por exemplo para simular cenários); usar o histórico diário do CDI para calcular a rentabilidade exata de cada aplicação (adiada: mais chamadas e mais dados; ver seção 17); IPCA do mês (série 433) em vez do acumulado em 12 meses (recusada: a renda fixa usa taxa anual).
+- **Consequências:** índices atuais sem digitação e com data de referência visível; dependência de uma API sem SLA, mitigada por manter o último valor. O cálculo continua uma estimativa (taxa anual atual aplicada ao período todo), não a rentabilidade histórica.
+
+**ADR-12 — Faturas, previsões e totais derivados em leitura**
+- **Contexto:** a v1.0 previa tabelas `invoices`, `price_quotes` e `shares`. Ao construir, ficou claro que estado gravado de fatura pode divergir dos lançamentos (compra editada, pagamento excluído), e que recorrências sem fim não cabem como linhas gravadas.
+- **Decisão:** a fatura é o conjunto de lançamentos com `card_id + invoice_month`; fechamento, vencimento, total, pago e em aberto são calculados (`domain/ledger.ts`). As cobranças futuras de recorrências, a projeção de 12 meses e a renda comprometida também são calculadas em leitura (`card-forecast.ts`, `plan.ts`). Compartilhamento é campo na entidade (`group_id`, `shared_group_ids`).
+- **Alternativas consideradas:** tabela `invoices` com status (recusada: duplicaria a verdade e exigiria reconciliação); materializar todas as ocorrências futuras (recusada: regra sem fim geraria linhas infinitas e edições em massa).
+- **Consequências:** uma única fonte de verdade e nenhuma reconciliação; o custo é recalcular a cada renderização, desprezível no volume do MVP. Na v1, se o Painel passar de 1 s, as agregações viram views no Postgres (seção 17).
+
+**ADR-13 — Recorrências: janela curta materializada, previstos alinhados, resto projetado** *(substitui a ADR-08)*
+- **Contexto:** a ADR-08 previa materializar até 60 dias. O código materializa do início do mês atual ao fim do mês seguinte. Em 2026-12-09 apareceram dois problemas: faturas além dessa janela não mostravam recorrências sem fim, e editar uma regra (por exemplo, de conta para cartão) deixava os previstos já criados no lugar antigo.
+- **Decisão:** manter a materialização idempotente (chave `recurrence_id + data`) até o fim do mês seguinte; a cada abertura, `plannedDrift` realinha os previstos do mês atual em diante com a regra (conta ou cartão, `invoice_month`, valor, descrição, categoria e grupo), sem tocar realizados; além da janela, as ocorrências são projetadas em leitura (ADR-12).
+- **Alternativas consideradas:** materializar 12 meses (recusada: muitas linhas e mais edições a propagar); atualizar os previstos só na tela de edição da regra (recusada: não corrigiria dados já desalinhados nem edições feitas por outros caminhos).
+- **Consequências:** faturas futuras e Painel mostram o planejado sem gravar o futuro; dados antigos se corrigem sozinhos ao abrir o app. Pendência: pausar uma regra ou encurtar a data de fim ainda não remove os previstos já criados (seção 18).
 
 ---
 
@@ -610,8 +743,13 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 | Agregações mensais pré-calculadas (views materializadas no Postgres) | Dashboard acima de 1 s com dados reais |
 | PWA (instalável, offline) | Uso frequente no celular para lançamentos |
 | Open Finance | Importação manual virar o maior gargalo do fechamento do mês |
+| Rentabilidade da renda fixa pelo histórico diário do CDI e do IPCA (SGS com intervalo de datas) em vez da taxa anual atual | Diferença entre o saldo estimado e o extrato da corretora acima de 1% em alguma aplicação |
+| Proventos (dividendos, JCP, rendimentos de FII) sugeridos pela brapi para o usuário confirmar | Mais de 10 ativos de renda variável na carteira, ou proventos esquecidos no fechamento do mês |
+| Token da brapi em Netlify Function (`/proxy/brapi`) | Primeiro deploy público (v1) |
+| Virtualizar listas (TanStack Virtual) | Lançamentos acima de 2.000 por perfil ou rolagem abaixo de 60 fps |
+| Sincronização entre abas (evento `storage` invalidando o TanStack Query) | Primeiro relato de dado sobrescrito por uma aba antiga |
 
-**Deixado simples de propósito:** sem servidor, sem autenticação real e sem sincronização entre dispositivos no MVP, porque o objetivo é validar o produto com custo zero.
+**Deixado simples de propósito:** sem servidor, sem autenticação real e sem sincronização entre dispositivos no MVP, porque o objetivo é validar o produto com custo zero. Também de propósito: faturas e projeções calculadas a cada leitura, sem cache nem tabela (ADR-12), e índices como uma taxa anual única (ADR-11).
 
 ---
 
@@ -627,6 +765,10 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 | Bugs de arredondamento e fuso | Média | Alto | `Money` inteiro, datas sem hora, TDD | Lucas |
 | Visual colorido abaixo do contraste AA | Média | Médio | Tokens validados; `/impeccable audit`; axe no CI | Lucas |
 | Políticas de RLS mal escritas na v1 vazarem dados entre grupos | Média | Alto | Testes de contrato com perfis diferentes; revisão de segurança antes do deploy | Lucas |
+| API do Banco Central fora do ar ou com formato alterado | Baixa | Médio | Cada série é independente; `parseSgs` rejeita formato inesperado; mantém o último valor; entrada manual | Lucas |
+| Índices anuais aplicados ao período inteiro distorcerem o saldo da renda fixa | Média | Médio | Data de referência visível; evolução para histórico diário (seção 17) | Lucas |
+| Duas abas abertas sobrescreverem dados uma da outra | Baixa | Médio | Uso de uma aba; sincronização entre abas (seção 17) | Lucas |
+| Erro inesperado de renderização derrubar a tela inteira | Baixa | Médio | Testes e2e sem erros de console; Error Boundary (dívida técnica) | Lucas |
 
 **Dívida técnica (planejada)**
 
@@ -636,7 +778,14 @@ MVP: sem SLO (app local). Saúde observável no próprio app: painel em Configur
 | Perfis simulados sem senha | Testar grupos sem backend | Nenhuma segurança real | Supabase Auth | Alta (na v1) |
 | Token de cotação no front | Sem servidor | Exposição no bundle | Netlify Functions | Alta (na v1) |
 | Recorrências processadas só ao abrir o app | Sem agendador | Lançamentos só aparecem quando o app é aberto | Scheduled Function | Média |
-| Bundle único acima de 500 kB (aviso do Vite) | Todas as telas no mesmo pacote | Primeiro carregamento mais lento, sobretudo no celular | `React.lazy` por rota (Recharts e read-excel-file só onde são usados) | Média (antes do deploy) |
+| Bundle único acima de 500 kB (aviso do Vite) | Todas as telas no mesmo pacote (o read-excel-file já é carregado sob demanda) | Primeiro carregamento mais lento, sobretudo no celular | `React.lazy` por rota (Recharts só onde é usado) | Média (antes do deploy) |
+| Previstos de recorrência pausada ou com data de fim encurtada continuam gravados | A ADR-13 alinha campos, mas não remove ocorrências | Faturas e Painel mostram cobranças que não vão acontecer | Remover em `useRecurrenceSync` os previstos de regras inativas ou após `end_date` | Média |
+| Sem Error Boundary | Não construído na Fase 0 | Um erro de renderização mostra tela em branco | Error Boundary por rota com "voltar" e "exportar backup" | Média |
+| Sem sincronização entre abas | O evento `storage` não foi implementado | Aba antiga pode gravar por cima de dados novos | Ouvir `storage` e invalidar o TanStack Query | Baixa |
+| Gravação em duas coleções sem rollback | Investimento + movimento na conta; efetivar gasto de viagem | Falha no meio deixa metade gravada | RPC no Postgres (v1) ou escrita multi-chave no adaptador local | Baixa |
+| React Hook Form instalado e não usado | Previsto na v1.0; formulários ficaram em `useState` | Dependência morta no `package.json` | Remover a dependência ou adotar nos formulários longos | Baixa |
+| Camada de leitura compartilhada em `features/finance` e cliente HTTP dentro de `MarketSections.tsx` | Crescimento orgânico das fases | Fere a regra "feature não importa outra feature" (8.3) | Mover `finance` para `src/data` ou `src/app` e extrair `fx-client.ts` | Baixa |
+| Sem entidade de lote de importação | `import_id` guarda só o id externo de cada linha | Não dá para desfazer uma importação inteira | Coleção `import_batches` e `import_batch_id` no lançamento | Baixa |
 
 ---
 
@@ -647,7 +796,7 @@ Combinação escolhida a partir do vault "Claude" do Obsidian. Regra do vault: *
 | Etapa | Ferramenta | Observação |
 |---|---|---|
 | Processo de engenharia | **Superpowers** (`/plugin install superpowers@claude-plugins-official`) | Escolhido pelo autor. Não usar as skills de `mattpocock-skills` em paralelo (sobreposição: grill/to-spec/tdd/code-review). |
-| Desenho da fase | `brainstorming` → `writing-plans` | O PRD e este documento são a entrada; o plano de cada fase vai para `docs/plans/`. |
+| Desenho da fase | `brainstorming` → `writing-plans` | O PRD e este documento são a entrada; o plano de cada fase vai para `docs/superpowers/plans/`. |
 | Execução | `subagent-driven-development` (fases grandes) ou `executing-plans` (fases pequenas), com `test-driven-development` | TDD obrigatório no `src/domain`. |
 | Isolamento | `using-git-worktrees` | Exige `git init` (a pasta ainda não é repositório). |
 | Revisão e fim de fase | `requesting-code-review`, `verification-before-completion`, `finishing-a-development-branch` | — |
@@ -670,6 +819,12 @@ Combinação escolhida a partir do vault "Claude" do Obsidian. Regra do vault: *
 | Supabase Auth com link mágico ou senha? | Lucas | Antes da v1 |
 | Manter o `localStorage` mesmo se a cota apertar, ou aceitar IndexedDB antes da v1? | Lucas | Quando o gatilho da seção 17 ocorrer |
 | ~~Iniciar o repositório Git?~~ Feito: um commit por fase em `main`. | — | Fase 0 |
+| Divergência: o objetivo de qualidade 3 fala em aviso a 70% da cota; o código avisa a 80% (`StorageWarning.tsx`). Qual vale? | Lucas | Próxima revisão |
+| Divergência: a ADR-09 inclui o ReUI, que não foi adotado (tabelas são HTML simples). Registrar uma ADR que substitua a ADR-09 ou adotar o ReUI quando o RNF-01 exigir? | Lucas | Quando o gatilho de virtualização ocorrer |
+| Na renda comprometida do Painel, a fatura conta no mês de referência (`invoice_month`) ou no mês do vencimento? Hoje: mês de referência, igual à projeção | Lucas | Próxima revisão |
+| "Copiar valores para… o ano atual" em dezembro não tem meses; deve passar a cobrir o ano seguinte? | Lucas | Próxima revisão |
+| A Selic do SGS é a **meta** (série 432). Para o Tesouro Selic, usar a Selic efetiva (série 1178) seria mais fiel? | Lucas | Próxima revisão |
+| Limites de taxa do plano gratuito da brapi e se ele inclui proventos | Lucas | Antes de implementar proventos |
 
 ---
 
@@ -684,7 +839,7 @@ Checklist para quando o autor pedir a ligação. Pensado para ser executado em u
 
 **Banco**
 1. Criar `supabase/migrations/0001_init.sql` a partir da seção 10: uma tabela por coleção, mesmos nomes de colunas, `id uuid primary key default gen_random_uuid()`, `owner_id uuid references auth.users`, valores em `bigint`.
-2. Índices: `transactions(owner_id, date)`, `transactions(recurrence_id, date) unique where recurrence_id is not null`, `invoices(card_id, period_end)`.
+2. Índices: `transactions(owner_id, date)`, `transactions(recurrence_id, date) unique where recurrence_id is not null`, `transactions(card_id, invoice_month)` (a fatura é derivada, ADR-12).
 3. Ativar RLS em **todas** as tabelas. Política base: `owner_id = auth.uid()` **ou** existe `shares` da entidade para um grupo em que `auth.uid()` é membro (só leitura para quem não é dono).
 4. Trocar `profiles` simulados por `profiles` ligados a `auth.users` (trigger `on auth.users insert`).
 5. Funções RPC para operações multi-tabela: `create_transfer`, `pay_invoice`, `create_installments`.
@@ -697,7 +852,7 @@ Checklist para quando o autor pedir a ligação. Pensado para ser executado em u
 
 **Netlify**
 10. `netlify.toml`: `build.command = "npm run build"`, `publish = "dist"`, redirect `/* /index.html 200`, e `/proxy/* → /.netlify/functions/:splat`.
-11. Mover os adaptadores de `/proxy/*` para `netlify/functions/` (tokens em variáveis de ambiente do Netlify, sem prefixo `VITE_`).
+11. Criar `netlify/functions/brapi` e apontar `features/investments/quotes.ts` para `/proxy/brapi` (token em variável de ambiente do Netlify, sem prefixo `VITE_`, e removido de `settings`). BCB, AwesomeAPI e CoinGecko continuam diretos do navegador.
 12. Scheduled Function diária para materializar recorrências (reusa `src/domain/recurrence`).
 
 **Dados**
@@ -718,5 +873,10 @@ Checklist para quando o autor pedir a ligação. Pensado para ser executado em u
 | RLS | Row Level Security do Postgres: regras de quem vê cada linha. |
 | Materializar recorrência | Criar os lançamentos previstos de uma regra de repetição. |
 | C4 | Modelo de diagramas em níveis (contexto, contêineres, componentes). |
+| Fatura (`invoice_month`) | Mês de referência da fatura de uma compra no cartão: o mês da compra, ou o seguinte se ela foi depois do dia de fechamento. |
+| Previsto | Lançamento com `status = planned` (ainda não aconteceu) ou cobrança projetada de recorrência; não move saldo. |
+| Renda comprometida | Soma do que já está previsto para um mês (faturas, contas e recorrências, parcelas de financiamento) sobre a renda esperada do mês. |
+| SGS | Sistema Gerenciador de Séries Temporais do Banco Central; fonte da Selic (432), CDI (4389) e IPCA 12 meses (13522). |
+| ppm / micros | Inteiros escalados: 13,65% a.a. = 136.500 ppm; R$ 5,4321 = 5.432.100 micros. |
 
-**Referências:** [PRD.md](PRD.md) · vault Obsidian "Claude": notas Superpowers, Impeccable, shadcn ui, ReUI, Playwright MCP, Desenvolvimento, Design de Websites e Aplicações.
+**Referências:** [PRD.md](PRD.md) · [DESIGN.md](DESIGN.md) e [PRODUCT.md](PRODUCT.md) (interface; este documento não repete tokens nem componentes) · API do SGS: `https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados` · brapi: `https://brapi.dev` · vault Obsidian "Claude": notas Superpowers, Impeccable, shadcn ui, ReUI, Playwright MCP, Desenvolvimento, Design de Websites e Aplicações.

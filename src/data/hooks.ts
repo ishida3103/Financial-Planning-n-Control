@@ -11,11 +11,26 @@ export function collectionKey(entity: Entity, profileId: string | null) {
   return [entity, profileId] as const
 }
 
+const byName = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+/**
+ * Categories always reach the screens in alphabetical order (pt-BR, ignoring case and accents),
+ * so every picker lists a newly created one where the user expects it.
+ */
+const sortByName = <T,>(rows: T[]) =>
+  [...rows].sort((a, b) => byName.compare((a as { name: string }).name, (b as { name: string }).name))
+
+/** Stable reference, so TanStack Query only re-sorts when the rows change. */
+function sorted<E extends Entity>(entity: E) {
+  return entity === 'categories' ? (sortByName as (rows: RowOf<E>[]) => RowOf<E>[]) : undefined
+}
+
 export function useCollection<E extends Entity>(entity: E) {
   const profileId = useSession((s) => s.activeProfileId)
   return useQuery({
     queryKey: collectionKey(entity, profileId),
     queryFn: () => repositories[entity].list() as Promise<RowOf<E>[]>,
+    select: sorted(entity),
     enabled: SHARED_ENTITIES.includes(entity) || profileId !== null,
   })
 }
@@ -25,6 +40,7 @@ export function useAllProfilesCollection<E extends Entity>(entity: E) {
   return useQuery({
     queryKey: [entity, 'all-profiles'] as const,
     queryFn: () => repositories[entity].listAllProfiles() as Promise<RowOf<E>[]>,
+    select: sorted(entity),
   })
 }
 
