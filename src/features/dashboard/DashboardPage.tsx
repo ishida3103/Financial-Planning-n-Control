@@ -221,7 +221,7 @@ export function DashboardPage() {
       <>
 
       {m.isExample && (
-      <div role="note" className="flex items-start gap-3 rounded-xl border border-primary/15 bg-brand-soft px-4 py-3 text-sm text-emerald-950">
+      <div role="note" className="flex items-start gap-3 rounded-xl border border-primary/15 bg-brand-soft px-4 py-3 text-sm text-brand-soft-foreground">
         <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <p>
           <strong className="font-semibold">Estes números são um exemplo.</strong> O painel passa a usar os seus dados assim que você

@@ -127,8 +127,8 @@ export function ProjectionChart({ data, today }: { data: Point[]; today: string 
                 strokeWidth={1}
                 label={{ value: 'hoje', position: 'top', fill: CHART.label, fontSize: 12, fontWeight: 600 }}
               />
-              <Area type="monotone" dataKey="actual" stroke={SERIES} strokeWidth={2} fill="url(#saldo-fill)" dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
-              <Area type="monotone" dataKey="projected" stroke={SERIES} strokeWidth={2} strokeDasharray="5 4" fill="url(#saldo-fill)" fillOpacity={0.5} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
+              <Area type="monotone" dataKey="actual" stroke={SERIES} strokeWidth={2} fill="url(#saldo-fill)" dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
+              <Area type="monotone" dataKey="projected" stroke={SERIES} strokeWidth={2} strokeDasharray="5 4" fill="url(#saldo-fill)" fillOpacity={0.5} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
               {todayValue !== undefined && (
                 <ReferenceDot x={today} y={todayValue} r={4.5} fill={SERIES} stroke={CHART.surface} strokeWidth={2} ifOverflow="extendDomain" />
               )}

@@ -178,7 +178,7 @@ Trilha is the personal-finance category standard, executed with care: a white-an
 
 The shell stays neutral so the data can carry color. Hue comes from two places only: the categorical palette (one validated color per category, always shown next to its icon and name) and the semantic pair of green for brand/positive and red for overspend/overdue. Density is set for Operate mode: compact rows, 14px body, numbers set large and tabular, nothing animated that does not need to be.
 
-Confirmed rejections (from PRODUCT.md): it must never read as a traditional bank (navy, corporate, cold), a spreadsheet (grey tables without hierarchy), a gamified app (mascots, medals, confetti), or an "AI app" (purple gradients, glass, neon glow). Light theme only for now; dark mode has not been chosen and must not be improvised.
+Confirmed rejections (from PRODUCT.md): it must never read as a traditional bank (navy, corporate, cold), a spreadsheet (grey tables without hierarchy), a gamified app (mascots, medals, confetti), or an "AI app" (purple gradients, glass, neon glow). Light is the default; a dark theme exists (see Dark theme below) and is chosen per browser in Configurações → Aparência or with the sun/moon button in the sidebar.
 
 **Key Characteristics:**
 - Neutral shell (#f9fafb canvas, white surfaces), one green accent used for primary actions, active navigation and positive values.
@@ -224,6 +224,9 @@ Slots are assigned to categories in order and never cycled. Light slots fall bel
 **The Reserved Pair Rule.** Red means overspend, overdue, negative or error; green means brand or positive. Neither may be used as a category color or as decoration.
 
 **The Never Alone Rule.** No color carries meaning by itself. Category colors sit beside an icon and a name; red sits beside text or a hatch; trend color sits beside an arrow and a figure.
+
+### Dark theme
+Same structure, inverted: the `.dark` class on `<html>` overrides every token in `src/index.css`. Neutral greys, never navy. Canvas #0c0e11, surfaces #15181c, popovers #1c2025, hairlines #2a2f36, ink #e8eaed, muted ink #a0a7b1. The brand green lifts to Emerald 400 (#34d399, hover #6ee7b7) with dark ink on primary buttons; Mint Wash becomes #0f2a21. Negative/destructive is #f87171. The categorical slots keep their hues, lifted a step to hold 3:1 on the dark card. Cards still use hairlines, not shadows. The choice (Claro / Escuro / Sistema) is stored in localStorage `trilha:theme` and applied before first paint by `public/theme-init.js`.
 
 ## Typography
 
@@ -348,7 +351,7 @@ A Mint Wash banner with a 12px radius, a faint green border and an info icon, op
 - **Don't** put more than one series per entity on a chart, or give one entity two colors.
 - **Don't** add resting shadows to cards; shadows are for floating layers only.
 - **Don't** introduce navy corporate palettes, grey-on-grey tables, mascots/medals/confetti, or purple gradients, glass and neon glow.
-- **Don't** add a dark theme or dark-mode variants until one is chosen.
+- **Don't** hard-code light-only colors (`bg-white`, `text-gray-*`, `#fff` strokes); use the tokens so both themes follow. Where a Tailwind palette color is unavoidable (amber/red notices), pair it with a `dark:` variant.
 - **Don't** add uppercase, letterspaced kickers or eyebrows above titles; nav group labels stay sentence case.
 - **Don't** present fabricated balances as real.
 - **Don't** write color hex literals in components, or font sizes off the ramp (no `text-[11px]`; the smallest step is 12px).

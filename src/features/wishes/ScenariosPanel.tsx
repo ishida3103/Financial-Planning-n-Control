@@ -241,8 +241,8 @@ function CompareChart({ rows }: { rows: { month: string; base: number; sim: numb
                   )
                 }}
               />
-              <Line type="monotone" dataKey="base" stroke={BASE} strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
-              <Line type="monotone" dataKey="sim" stroke={SIM} strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
+              <Line type="monotone" dataKey="base" stroke={BASE} strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
+              <Line type="monotone" dataKey="sim" stroke={SIM} strokeWidth={2} dot={false} isAnimationActive={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--card)' }} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -403,7 +403,7 @@ export function ScenariosPanel() {
                 </div>
               </dl>
               {lowest && lowest.sim < 0 && (
-                <p className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+                <p className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-100">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                   Com este cenário, o saldo fica negativo em {monthLabel(lowest.month).toLowerCase()} (<Amount minor={lowest.sim} />
                   ).

@@ -3,6 +3,7 @@ import { Check, Download, Upload } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Avatar } from '@/app/ProfileSwitcher'
+import { ThemePicker } from '@/app/ThemeToggle'
 import { Field } from '@/components/form'
 import {
   AlertDialog,
@@ -299,6 +300,14 @@ function BackupSection() {
   )
 }
 
+function AppearanceSection() {
+  return (
+    <Section id="aparencia" title="Aparência" description="Tema claro, escuro ou o mesmo do sistema. Fica salvo neste navegador.">
+      <ThemePicker />
+    </Section>
+  )
+}
+
 export function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
@@ -312,6 +321,7 @@ export function SettingsPage() {
         ) : (
           <ProfilesSection />
         )}
+        <AppearanceSection />
         <FxSection Section={Section} />
         <IndexesSection Section={Section} />
         {CLOUD ? (

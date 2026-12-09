@@ -148,9 +148,9 @@ export function CategoryIcon({ icon, color, size = 'md' }: { icon: string; color
     <span
       aria-hidden
       className={`${box} inline-flex shrink-0 items-center justify-center rounded-full`}
-      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, white)`, color }}
+      style={{ backgroundColor: `color-mix(in srgb, ${color} 16%, var(--tile-base))`, color }}
     >
-      <Icon className={glyph} strokeWidth={2.25} style={{ color: `color-mix(in srgb, ${color} 75%, black)` }} />
+      <Icon className={glyph} strokeWidth={2.25} style={{ color: `color-mix(in srgb, ${color} 75%, var(--glyph-mix))` }} />
     </span>
   )
 }

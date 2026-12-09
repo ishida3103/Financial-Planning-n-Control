@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { StorageWarning } from './StorageWarning'
+import { ThemeToggle } from './ThemeToggle'
 import { BACKEND } from '@/data/backend'
 import { useRecurrenceSync } from '@/features/finance/useRecurrenceSync'
 import { useIndexesSync } from '@/features/settings/useIndexesSync'
@@ -44,6 +45,7 @@ export function AppShell() {
             T
           </span>
           <span className="text-lg font-bold tracking-tight">Trilha</span>
+          <ThemeToggle className="ml-auto" />
         </div>
         <nav aria-label="Principal" className="flex flex-1 flex-col gap-5 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
@@ -82,7 +84,8 @@ function MobileBar() {
     <div className="sticky top-0 z-20 border-b bg-background lg:hidden">
       <div className="flex items-center justify-between px-4 pt-3">
         <span className="text-lg font-bold tracking-tight">Trilha</span>
-        <div className="ml-auto w-44">
+        <ThemeToggle className="ml-auto" />
+        <div className="ml-2 w-44">
           <ProfileSwitcher compact />
         </div>
       </div>

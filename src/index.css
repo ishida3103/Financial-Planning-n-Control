@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
+/* Dark mode follows the .dark class on <html> (set by public/theme-init.js and src/app/theme.ts), not the OS directly. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Trilha — the category standard, done with care (direction contract:
  * .impeccable/surfaces/src-features-dashboard-dashboardpage-tsx.md).
@@ -34,6 +37,8 @@
   --color-positive: var(--positive);
   --color-negative: var(--negative);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-foreground: var(--brand-soft-foreground);
+  --color-primary-hover: var(--primary-hover);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -51,7 +56,9 @@
   --popover-foreground: #111827;
   --primary: #047857;
   --primary-foreground: #ffffff;
+  --primary-hover: #065f46;
   --brand-soft: #ecfdf5;
+  --brand-soft-foreground: #022c22;
   --secondary: #f3f4f6;
   --secondary-foreground: #111827;
   --muted: #f3f4f6;
@@ -80,6 +87,67 @@
   --chart-gridline: #eef0f3;
   --chart-reference: #9ca3af;
   --hatch-light: #fca5a5;
+
+  /* Category tiles: tint over this base, glyph shifted toward this ink. */
+  --tile-base: #ffffff;
+  --glyph-mix: #000000;
+  --overlay: rgb(0 0 0 / 0.1);
+  --selection-bg: #a7f3d0;
+  --selection-fg: #064e3b;
+  --scrollbar: #cbd5e1;
+}
+
+/*
+ * Dark theme — same neutral shell, inverted: neutral greys (never navy), hairlines instead of shadows,
+ * the one green accent lifted to Emerald 400 so it keeps contrast on dark surfaces.
+ */
+.dark {
+  color-scheme: dark;
+  --canvas: #0c0e11;
+  --background: #15181c;
+  --foreground: #e8eaed;
+  --card: #15181c;
+  --card-foreground: #e8eaed;
+  --popover: #1c2025;
+  --popover-foreground: #e8eaed;
+  --primary: #34d399;
+  --primary-foreground: #04261b;
+  --primary-hover: #6ee7b7;
+  --brand-soft: #0f2a21;
+  --brand-soft-foreground: #d1fae5;
+  --secondary: #22262c;
+  --secondary-foreground: #e8eaed;
+  --muted: #22262c;
+  --muted-foreground: #a0a7b1;
+  --accent: #262b31;
+  --accent-foreground: #e8eaed;
+  --destructive: #f87171;
+  --positive: #34d399;
+  --negative: #f87171;
+  --border: #2a2f36;
+  --input: #3a4049;
+  --ring: #34d399;
+
+  /* Same hues as light, lifted a step so marks keep 3:1 on the dark card. */
+  --cat-1: #4b96ec;
+  --cat-2: #f6874b;
+  --cat-3: #1fc9a3;
+  --cat-4: #f4b42a;
+  --cat-5: #f093b8;
+  --cat-6: #8d77f0;
+  --cat-7: #c48a52;
+  --cat-other: #8b929c;
+
+  --chart-gridline: #23282e;
+  --chart-reference: #5c6470;
+  --hatch-light: #7f1d1d;
+
+  --tile-base: #15181c;
+  --glyph-mix: #ffffff;
+  --overlay: rgb(0 0 0 / 0.6);
+  --selection-bg: #065f46;
+  --selection-fg: #ecfdf5;
+  --scrollbar: #3a4049;
 }
 
 @layer base {
@@ -95,8 +163,8 @@
     caret-color: var(--primary);
   }
   ::selection {
-    background: #a7f3d0;
-    color: #064e3b;
+    background: var(--selection-bg);
+    color: var(--selection-fg);
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -104,7 +172,7 @@
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   a {
     text-underline-offset: 3px;
