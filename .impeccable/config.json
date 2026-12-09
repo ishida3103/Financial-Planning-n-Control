@@ -19,6 +19,12 @@
         "value": "inter",
         "createdAt": "2026-12-06T19:27:04.941Z",
         "reason": "User chose the canon card (category standard) whose sketch is set in Inter, round 3 of the direction roll, 2026-12-06"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter",
+        "createdAt": "2026-12-09T23:16:57.300Z",
+        "reason": "Claude: same as Inter, lowercase match"
       }
     ]
   }

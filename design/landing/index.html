@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Trilha — seu dinheiro todo em um lugar</title>
+<meta name="description" content="Contas, cartões, investimentos e metas numa tela só, com os próximos 12 meses à vista antes de você decidir." />
+<link rel="icon" type="image/svg+xml" href="../../public/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!--
+  Protótipo de design da landing do Trilha (docs/superpowers/specs/2026-12-09-landing-page-design.md).
+  Arquivo único, sem dependências. Tokens copiados de src/index.css. Parallax em JS puro (data-speed),
+  desligado com prefers-reduced-motion. Os números são os de exemplo do app (example-data.ts).
+-->
+<style>
+:root {
+  --canvas: #f9fafb; --surface: #ffffff; --popover: #ffffff; --muted: #f3f4f6;
+  --ink: #111827; --muted-ink: #4b5563; --hairline: #e5e7eb; --input: #d1d5db;
+  --primary: #047857; --primary-hover: #065f46; --on-primary: #ffffff;
+  --brand-soft: #ecfdf5; --brand-soft-ink: #022c22;
+  --positive: #047857; --negative: #b91c1c; --hatch: #fca5a5;
+  --grid: #eef0f3; --reference: #9ca3af;
+  --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600;
+  --cat-5: #ee7fac; --cat-6: #6a4ce2; --cat-7: #a1662f; --cat-other: #6b7280;
+  --tile-base: #ffffff;
+  --shadow-float: 0 2px 6px rgb(17 24 39 / .06), 0 16px 40px -4px rgb(17 24 39 / .10);
+  --radius: 10px;
+  color-scheme: light;
+}
+.dark {
+  --canvas: #0c0e11; --surface: #15181c; --popover: #1c2025; --muted: #22262c;
+  --ink: #e8eaed; --muted-ink: #a0a7b1; --hairline: #2a2f36; --input: #3a4049;
+  --primary: #34d399; --primary-hover: #6ee7b7; --on-primary: #04261b;
+  --brand-soft: #0f2a21; --brand-soft-ink: #d1fae5;
+  --positive: #34d399; --negative: #f87171; --hatch: #7f1d1d;
+  --grid: #23282e; --reference: #5c6470;
+  --cat-1: #4b96ec; --cat-2: #f6874b; --cat-3: #1fc9a3; --cat-4: #f4b42a;
+  --cat-5: #f093b8; --cat-6: #8d77f0; --cat-7: #c48a52; --cat-other: #8b929c;
+  --tile-base: #15181c;
+  --shadow-float: 0 2px 6px rgb(0 0 0 / .4), 0 16px 40px -4px rgb(0 0 0 / .5);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-feature-settings: 'cv11', 'ss01'; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+body { background: var(--canvas); color: var(--ink); font-size: 16px; line-height: 1.5; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tabular { font-variant-numeric: tabular-nums; }
+.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+::selection { background: #a7f3d0; color: #064e3b; }
+
+/* ---------- Componentes ---------- */
+.logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; letter-spacing: -.025em; }
+.logo .mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: var(--on-primary); font-size: 14px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--radius); font-weight: 600; font-size: 14px; border: 1px solid transparent; transition: background-color .15s, border-color .15s; white-space: nowrap; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-outline { background: var(--surface); border-color: var(--hairline); color: var(--ink); }
+.btn-outline:hover { background: var(--muted); }
+.btn-lg { height: 48px; padding: 0 22px; font-size: 16px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--brand-soft); color: var(--brand-soft-ink); border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent); }
+.badge svg { color: var(--primary); width: 14px; height: 14px; }
+.card { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; }
+.float { box-shadow: var(--shadow-float); }
+.tile { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; flex: none;
+  background: color-mix(in srgb, var(--c, var(--cat-1)) 16%, var(--tile-base)); color: color-mix(in srgb, var(--c, var(--cat-1)) 78%, var(--ink)); font-size: 18px; }
+.kpi { padding: 20px; display: grid; gap: 4px; }
+.kpi .label { color: var(--muted-ink); font-size: 14px; }
+.kpi .value { font-size: 24px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
+.kpi .delta { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; color: var(--positive); }
+.kpi .delta.neutral { color: var(--muted-ink); font-weight: 400; }
+.tx { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.tx .body { flex: 1; min-width: 0; }
+.tx .t { font-size: 14px; font-weight: 600; }
+.tx .m { font-size: 12px; color: var(--muted-ink); }
+.tx .a { font-size: 14px; font-weight: 600; }
+.tx .a.pos { color: var(--positive); }
+.bud { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+.bud .body { flex: 1; display: grid; gap: 8px; min-width: 0; }
+.bud .top { display: flex; gap: 8px; font-size: 14px; }
+.bud .top b { font-weight: 600; flex: 1; }
+.bud .top span { color: var(--muted-ink); font-weight: 500; }
+.track { height: 8px; border-radius: 999px; background: var(--muted); overflow: hidden; display: flex; }
+.track i { display: block; height: 100%; border-radius: 999px; background: var(--c, var(--cat-2)); }
+.track i.over { border-radius: 999px 0 0 999px; }
+.track i.hatch { border-radius: 0 999px 999px 0; background: repeating-linear-gradient(135deg, var(--negative) 0 5px, var(--hatch) 5px 8px); }
+.bud .note { font-size: 12px; font-weight: 600; color: var(--negative); }
+
+/* ---------- Mock do painel ---------- */
+[data-mock] { --s: 1; height: calc(760px * var(--s)); }
+.mock { transform: scale(var(--s)); transform-origin: 0 0; display: grid; grid-template-columns: 220px 1fr; width: 1200px; height: 760px; border-radius: 16px; overflow: hidden; background: var(--canvas); border: 1px solid var(--hairline); color: var(--ink); text-align: left; font-size: 14px; }
+.mock .side { background: var(--surface); border-right: 1px solid var(--hairline); padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; }
+.mock .side .logo { padding: 0 12px 20px; }
+.mock .nav { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 10px; color: var(--muted-ink); }
+.mock .nav svg { font-size: 16px; }
+.mock .nav.on { background: var(--brand-soft); color: var(--primary); font-weight: 600; }
+.mock .main { padding: 28px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); align-content: start; gap: 20px; min-width: 0; min-height: 0; }
+.mock .head { display: flex; align-items: center; gap: 12px; }
+.mock .head h3 { font-size: 24px; font-weight: 600; letter-spacing: -.025em; }
+.mock .month { display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--surface); font-weight: 600; }
+.mock .head .btn { margin-left: auto; }
+.mock .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.mock .kpis .kpi { padding: 18px; }
+.mock .kpis .value { font-size: 22px; }
+.mock .bottom { display: grid; grid-template-columns: 1fr 340px; gap: 16px; min-height: 0; }
+.mock .chartcard { padding: 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.mock .chartcard h4, .mock .recent h4 { font-size: 16px; font-weight: 600; }
+.mock .legend { display: flex; gap: 16px; color: var(--muted-ink); font-size: 13px; font-weight: 500; }
+.mock .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mock .legend i { width: 16px; height: 0; border-top: 2px solid var(--primary); }
+.mock .legend i.dash { border-top-style: dashed; }
+.mock .plot { flex: 1; min-height: 0; }
+.mock .plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.mock .recent { padding: 16px 20px; }
+.mock .recent .rh { display: flex; justify-content: space-between; padding-bottom: 6px; }
+.mock .recent .rh a { color: var(--primary); font-weight: 600; }
+
+/* ---------- Nav ---------- */
+.topnav { color: var(--ink); position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--canvas) 85%, transparent); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid transparent; transition: border-color .2s; }
+.topnav.scrolled { border-bottom-color: var(--hairline); }
+.topnav .wrap { display: flex; align-items: center; gap: 32px; height: 72px; }
+.topnav .links { display: flex; gap: 28px; font-size: 14px; font-weight: 500; color: var(--muted-ink); }
+.topnav .links a:hover { color: var(--ink); }
+.topnav .right { margin-left: auto; display: flex; align-items: center; gap: 20px; font-size: 14px; font-weight: 600; }
+
+/* ---------- Seções ---------- */
+section { position: relative; }
+.sec { padding: 128px 0; }
+h1, h2 { letter-spacing: -.035em; font-weight: 600; line-height: 1.08; }
+h2 { font-size: clamp(32px, 4vw, 48px); }
+.lead { font-size: 18px; color: var(--muted-ink); line-height: 1.6; max-width: 34em; }
+
+/* Hero */
+.hero { padding-top: 96px; overflow: hidden; }
+.hero .copy { text-align: center; display: grid; justify-items: center; gap: 24px; position: relative; z-index: 2; }
+.hero h1 { font-size: clamp(40px, 6vw, 64px); max-width: 14em; }
+.hero .copy .lead { font-size: 20px; max-width: 32em; }
+.hero .ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.hero .stage { position: relative; margin-top: 72px; height: 640px; }
+.hero .stage .mock-wrap { position: absolute; inset: 0 0 auto 0; box-shadow: 0 24px 64px -8px rgb(17 24 39 / .08); border-radius: 16px; }
+.hero .stage .badge { position: absolute; right: 0; top: -40px; }
+.hero .f { position: absolute; z-index: 3; }
+.hero .f1 { left: -64px; top: 230px; width: 264px; }
+.hero .f2 { right: -64px; top: 330px; width: 420px; }
+.hero .f3 { right: -24px; top: 520px; width: 352px; padding: 6px 16px; }
+.hero .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; background: linear-gradient(to bottom, transparent, var(--canvas)); z-index: 2; pointer-events: none; }
+.trail { position: absolute; left: 0; top: 160px; width: 100%; height: 700px; pointer-events: none; z-index: 0; }
+.trail path { stroke: var(--primary); stroke-opacity: .45; }
+
+/* Módulos */
+.modules { padding: 56px 0 24px; }
+.modules p { text-align: center; color: var(--muted-ink); font-size: 14px; font-weight: 500; margin-bottom: 20px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px 10px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--hairline); font-size: 14px; font-weight: 500; }
+.chip svg { color: var(--primary); font-size: 18px; }
+
+/* Pilar genérico */
+.pillar .grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center; }
+.pillar .text { display: grid; gap: 20px; align-content: start; }
+.pillar .num { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--primary); }
+.pillar .num b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; background: var(--brand-soft); font-size: 12px; }
+.pillar ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.pillar li { display: flex; gap: 10px; color: var(--muted-ink); }
+.pillar li svg { color: var(--primary); margin-top: 4px; }
+
+/* Pilar 1: composição do patrimônio */
+.stack { position: relative; display: grid; gap: 12px; }
+.stack .row { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+.stack .row .lbl { flex: 1; }
+.stack .row .lbl b { display: block; font-weight: 600; }
+.stack .row .lbl small { color: var(--muted-ink); font-size: 13px; }
+.stack .row .v { font-weight: 600; font-size: 18px; letter-spacing: -.02em; }
+.stack .row .v.neg { color: var(--negative); }
+.stack .total { display: flex; align-items: baseline; justify-content: space-between; padding: 22px 24px; background: var(--brand-soft); border-color: color-mix(in srgb, var(--primary) 20%, transparent); }
+.stack .total span { color: var(--brand-soft-ink); font-weight: 500; }
+.stack .total strong { font-size: 32px; letter-spacing: -.03em; color: var(--brand-soft-ink); }
+.stack .op { justify-self: center; color: var(--muted-ink); font-weight: 600; line-height: 1; }
+
+/* Pilar 2: simulação (sticky) */
+.simulate { height: 260vh; }
+.simulate .sticky { position: sticky; top: 72px; height: calc(100vh - 72px); display: flex; align-items: center; }
+.simcard { padding: 24px; display: grid; gap: 16px; }
+.simcard .scenario { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--muted); }
+.simcard .scenario .body { flex: 1; }
+.simcard .scenario b { font-weight: 600; font-size: 14px; display: block; }
+.simcard .scenario small { color: var(--muted-ink); font-size: 13px; }
+.simcard .legend { display: flex; gap: 20px; font-size: 13px; color: var(--muted-ink); font-weight: 500; }
+.simcard .legend span { display: inline-flex; gap: 6px; align-items: center; }
+.simcard .legend i { width: 18px; border-top: 2.5px solid var(--cat-1); }
+.simcard .legend i.sim { border-top: 2.5px dashed var(--cat-2); }
+.simcard svg.plot { width: 100%; height: auto; display: block; overflow: visible; }
+.simcard .readout { display: flex; justify-content: space-between; gap: 16px; padding-top: 4px; border-top: 1px solid var(--hairline); padding-top: 14px; font-size: 14px; color: var(--muted-ink); }
+.simcard .readout strong { color: var(--ink); font-size: 16px; display: block; }
+.progress-dots { display: flex; gap: 6px; margin-top: 8px; }
+.progress-dots i { width: 28px; height: 4px; border-radius: 999px; background: var(--hairline); transition: background-color .3s; }
+.progress-dots i.on { background: var(--primary); }
+
+/* Pilar 3: orçamento */
+.budget { padding: 8px; display: grid; gap: 8px; background: var(--muted); border-radius: 16px; border: 1px solid var(--hairline); }
+.budget .bud { opacity: 0; transform: translateY(40px); transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); }
+.budget.in .bud { opacity: 1; transform: none; }
+.budget .bh { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 4px; font-size: 14px; }
+.budget .bh b { font-weight: 600; }
+.budget .bh span { color: var(--muted-ink); }
+
+/* Grupos e viagens */
+.groups .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px; }
+.gcard { padding: 28px; display: grid; gap: 20px; align-content: start; }
+.gcard header { display: flex; align-items: center; gap: 12px; }
+.gcard header b { font-size: 16px; font-weight: 600; display: block; }
+.gcard header small { color: var(--muted-ink); font-size: 13px; }
+.split { display: flex; height: 40px; border-radius: 10px; overflow: hidden; font-size: 13px; font-weight: 600; }
+.split div { display: flex; align-items: center; padding: 0 14px; color: #fff; }
+.people { display: grid; gap: 10px; }
+.person { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.person .av { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--brand-soft); color: var(--primary); font-weight: 600; font-size: 12px; }
+.person .n { flex: 1; }
+.person .n small { color: var(--muted-ink); }
+.person .v { font-weight: 600; }
+.fx { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.fx .box { padding: 16px; border-radius: 10px; background: var(--muted); }
+.fx .box small { color: var(--muted-ink); font-size: 12px; display: block; }
+.fx .box strong { font-size: 22px; letter-spacing: -.02em; }
+.fx svg { color: var(--muted-ink); }
+.muted { color: var(--muted-ink); font-size: 13px; }
+
+/* Fechar o mês */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 56px; counter-reset: s; }
+.step { padding: 28px; display: grid; gap: 14px; align-content: start; }
+.step h3 { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.step h3::before { counter-increment: s; content: counter(s); font-size: 40px; font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--primary); margin-right: 4px; }
+.step h3 svg { color: var(--muted-ink); font-size: 18px; margin-left: auto; }
+.step p { color: var(--muted-ink); font-size: 15px; }
+.formats { display: flex; gap: 6px; flex-wrap: wrap; }
+.formats span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; background: var(--muted); color: var(--muted-ink); }
+
+/* Claro e escuro */
+.themes { background: #0c0e11; color: #e8eaed; overflow: hidden; }
+.themes .lead { color: #a0a7b1; }
+.themes .thead { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 56px; }
+.themes .toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: #22262c; border: 1px solid #2a2f36; }
+.themes .toggle span { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 7px; font-size: 14px; color: #a0a7b1; }
+.themes .toggle span.on { background: #15181c; color: #e8eaed; box-shadow: inset 0 0 0 1px #2a2f36; font-weight: 500; }
+.compare { position: relative; border-radius: 16px; }
+.compare .layer { position: relative; }
+.compare .layer.dark-l { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--split, 50%)); }
+.compare .handle { position: absolute; top: -12px; bottom: -12px; left: var(--split, 50%); width: 2px; background: #34d399; transform: translateX(-1px); }
+.compare .handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 36px; height: 36px; border-radius: 999px; transform: translate(-50%, -50%); background: #15181c; border: 2px solid #34d399; }
+.compare .handle svg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1; color: #34d399; width: 18px; height: 18px; }
+
+/* Segurança */
+.trust .items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; }
+.trust .item { display: grid; gap: 10px; align-content: start; }
+.trust .item svg { font-size: 22px; color: var(--primary); }
+.trust .item b { font-weight: 600; font-size: 17px; }
+.trust .item p { color: var(--muted-ink); font-size: 15px; }
+
+/* CTA final */
+.final { text-align: center; }
+.final .box { padding: 96px 24px; border-radius: 24px; background: var(--brand-soft); border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent); display: grid; justify-items: center; gap: 20px; position: relative; overflow: hidden; }
+.final h2 { font-size: clamp(36px, 5vw, 56px); color: var(--brand-soft-ink); }
+.final p { color: color-mix(in srgb, var(--brand-soft-ink) 75%, transparent); font-size: 18px; max-width: 30em; }
+.final .trail2 { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.final .trail2 path { stroke: var(--primary); stroke-opacity: .35; }
+.final .box > *:not(svg) { position: relative; }
+
+/* Rodapé */
+footer { border-top: 1px solid var(--hairline); padding: 40px 0 56px; }
+footer .wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+footer .by { color: var(--muted-ink); font-size: 14px; }
+footer .by b { color: var(--ink); font-weight: 600; }
+footer .social { margin-left: auto; display: flex; gap: 20px; font-size: 14px; font-weight: 600; }
+footer .social a { display: inline-flex; align-items: center; gap: 4px; }
+footer .social a:hover { color: var(--primary); }
+footer .copy { width: 100%; color: var(--muted-ink); font-size: 13px; }
+
+/* Parallax */
+[data-speed] { will-change: transform; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 960px) {
+  .topnav .links { display: none; }
+  .topnav .right .entrar { display: none; }
+  .sec { padding: 88px 0; }
+  .hero { padding-top: 56px; }
+  .hero .stage { height: auto; margin-top: 48px; }
+  .hero .stage .mock-wrap { position: relative; }
+  .hero .stage .badge { position: static; display: inline-flex; margin-bottom: 12px; }
+  .hero .f { position: relative; left: auto; right: auto; top: auto; width: auto; margin-top: 12px; }
+  .hero .f1, .hero .f2, .hero .f3 { width: 100%; }
+  .hero .fade { display: none; }
+  [data-mock] { height: auto; }
+  .mock { grid-template-columns: 1fr; width: 100%; height: auto; transform: none; }
+  .mock .side { display: none; }
+  .mock .main { padding: 16px; gap: 14px; }
+  .mock .head h3 { font-size: 20px; }
+  .mock .head .btn, .mock .month { display: none; }
+  .mock .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mock .kpis .kpi { padding: 12px; }
+  .mock .kpis .value { font-size: 16px; }
+  .mock .kpis .delta { font-size: 12px; }
+  .mock .bottom { grid-template-columns: 1fr; }
+  .mock .chartcard .plot { height: 160px; flex: none; }
+  .mock .recent { display: none; }
+  .pillar .grid, .groups .cards, .steps, .trust .items { grid-template-columns: 1fr; gap: 32px; }
+  .simulate { height: auto; }
+  .simulate .sticky { position: static; height: auto; padding: 88px 0; }
+  .themes .thead { flex-direction: column; align-items: start; }
+  footer .social { margin-left: 0; }
+}
+
+/* Movimento reduzido: tudo parado no lugar final. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-speed] { transform: none !important; }
+  .budget .bud { opacity: 1; transform: none; transition: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Ícones Lucide (os mesmos do app) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/><path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="i-party" viewBox="0 0 24 24"><path d="M10 2.015a3 3 0 0 1 .836 3.216"/><path d="M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2"/><path d="M3.828 15.828 8.13 20.13"/><path d="m5.46 11.462 7.001 7"/><path d="M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/><path d="M6 14h2"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></symbol>
+  <symbol id="i-piggy" viewBox="0 0 24 24"><path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path d="M16 10h.01"/><path d="M2 8v1a2 2 0 0 0 2 2h1"/></symbol>
+  <symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-file-up" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></symbol>
+  <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chev-lr" viewBox="0 0 24 24"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></symbol>
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+</svg>
+
+<!-- Mock do painel (clonado no hero e na seção claro/escuro) -->
+<template id="mock-tpl">
+  <div class="mock" aria-hidden="true">
+    <aside class="side">
+      <span class="logo"><span class="mark">T</span>Trilha</span>
+      <span class="nav on"><svg class="i"><use href="#i-dashboard"/></svg>Painel</span>
+      <span class="nav"><svg class="i"><use href="#i-repeat"/></svg>Lançamentos</span>
+      <span class="nav"><svg class="i"><use href="#i-wallet"/></svg>Contas</span>
+      <span class="nav"><svg class="i"><use href="#i-card"/></svg>Cartões</span>
+      <span class="nav"><svg class="i"><use href="#i-list-checks"/></svg>Orçamento</span>
+      <span class="nav"><svg class="i"><use href="#i-gift"/></svg>Desejos e cenários</span>
+      <span class="nav"><svg class="i"><use href="#i-trend"/></svg>Investimentos</span>
+      <span class="nav"><svg class="i"><use href="#i-piggy"/></svg>Cofrinhos e metas</span>
+    </aside>
+    <div class="main">
+      <div class="head">
+        <h3>Painel</h3>
+        <span class="month"><svg class="i"><use href="#i-chev-l"/></svg>Dezembro de 2026<svg class="i"><use href="#i-chev-r"/></svg></span>
+        <span class="btn btn-primary">+ Novo lançamento</span>
+      </div>
+      <div class="kpis tabular">
+        <div class="card kpi"><span class="label">Patrimônio líquido</span><span class="value">R$ 143.896,25</span><span class="delta"><svg class="i"><use href="#i-trend"/></svg>R$ 3.912,00 em nov.</span></div>
+        <div class="card kpi"><span class="label">Saldo em contas</span><span class="value">R$ 26.012,00</span><span class="delta neutral">4 contas</span></div>
+        <div class="card kpi"><span class="label">Gasto no mês</span><span class="value">R$ 6.688,40</span><span class="delta neutral">89% do planejado</span></div>
+        <div class="card kpi"><span class="label">Investido</span><span class="value">R$ 158.308,55</span><span class="delta"><svg class="i"><use href="#i-trend"/></svg>0,9% no mês</span></div>
+      </div>
+      <div class="bottom">
+        <div class="card chartcard">
+          <h4>Saldo em contas · próximos 12 meses</h4>
+          <div class="legend"><span><i></i>Realizado</span><span><i class="dash"></i>Previsto</span></div>
+          <div class="plot">
+            <svg viewBox="0 0 560 240" preserveAspectRatio="none">
+              <g stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"><line x1="0" y1="30" x2="560" y2="30"/><line x1="0" y1="100" x2="560" y2="100"/><line x1="0" y1="170" x2="560" y2="170"/><line x1="0" y1="238" x2="560" y2="238"/></g>
+              <line x1="140" y1="16" x2="140" y2="238" stroke="var(--reference)" vector-effect="non-scaling-stroke"/>
+              <path d="M0 175 C30 165 60 155 90 150 C110 147 125 143 140 139 L140 238 L0 238 Z" fill="var(--primary)" fill-opacity=".12"/>
+              <path d="M140 139 C170 146 190 154 210 152 C260 144 300 122 350 108 C380 101 400 115 420 110 C470 97 520 80 560 68 L560 238 L140 238 Z" fill="var(--primary)" fill-opacity=".05"/>
+              <path d="M0 175 C30 165 60 155 90 150 C110 147 125 143 140 139" fill="none" stroke="var(--primary)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+              <path d="M140 139 C170 146 190 154 210 152 C260 144 300 122 350 108 C380 101 400 115 420 110 C470 97 520 80 560 68" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+        </div>
+        <div class="card recent">
+          <div class="rh"><h4>Últimos lançamentos</h4><a>Ver todos</a></div>
+          <div class="tx"><span class="tile" style="--c:var(--cat-1)"><svg class="i"><use href="#i-wallet"/></svg></span><span class="body"><span class="t">Salário</span><br><span class="m">Salário · 05/12</span></span><span class="a pos tabular">+R$ 9.800,00</span></div>
+          <div class="tx"><span class="tile" style="--c:var(--cat-2)"><svg class="i"><use href="#i-cart"/></svg></span><span class="body"><span class="t">Padaria Real</span><br><span class="m">Mercado · 04/12</span></span><span class="a tabular">−R$ 45,20</span></div>
+          <div class="tx"><span class="tile" style="--c:var(--cat-4)"><svg class="i"><use href="#i-bus"/></svg></span><span class="body"><span class="t">Uber</span><br><span class="m">Transporte · 03/12</span></span><span class="a tabular">−R$ 28,90</span></div>
+          <div class="tx"><span class="tile" style="--c:var(--cat-3)"><svg class="i"><use href="#i-utensils"/></svg></span><span class="body"><span class="t">Restaurante Mocotó</span><br><span class="m">Restaurantes · 03/12</span></span><span class="a tabular">−R$ 156,00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- 01 Nav -->
+<header class="topnav" id="topo">
+  <div class="wrap">
+    <a href="#topo" class="logo" aria-label="Trilha, início"><span class="mark">T</span>Trilha</a>
+    <nav class="links" aria-label="Seções">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#grupos">Grupos</a>
+    </nav>
+    <div class="right">
+      <!-- Destinos a ligar na implementação: tela de login e modo signUp do AuthScreens. -->
+      <a href="#entrar" class="entrar">Entrar</a>
+      <a href="#criar-conta" class="btn btn-primary">Criar conta</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- 02 Hero -->
+<section class="hero" aria-labelledby="h1">
+  <svg class="trail" viewBox="0 0 1440 700" preserveAspectRatio="none" data-speed="0.3" aria-hidden="true">
+    <path d="M-20 560 C 220 520 300 380 520 400 C 760 420 820 250 1040 230 C 1220 214 1320 120 1460 90" fill="none" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="wrap">
+    <div class="copy">
+      <h1 id="h1">Seu dinheiro todo em um lugar, do planejado ao real.</h1>
+      <p class="lead">Contas, cartões, investimentos e metas numa tela só. E os próximos 12 meses à vista antes de você decidir.</p>
+      <div class="ctas">
+        <a href="#criar-conta" class="btn btn-primary btn-lg">Criar conta</a>
+        <a href="#como-funciona" class="btn btn-outline btn-lg">Ver como funciona</a>
+      </div>
+    </div>
+    <div class="stage">
+      <span class="badge"><svg class="i"><use href="#i-info"/></svg>Números de exemplo</span>
+      <div class="mock-wrap" data-speed="0.6" data-mock></div>
+      <div class="f f1" data-speed="1.2">
+        <div class="card float kpi tabular"><span class="label">Patrimônio líquido</span><span class="value">R$ 143.896,25</span><span class="delta"><svg class="i"><use href="#i-trend"/></svg>R$ 3.912,00 em novembro</span></div>
+      </div>
+      <div class="f f2" data-speed="1.3">
+        <div class="card float bud" style="--c:var(--cat-2)"><span class="tile" style="--c:var(--cat-2)"><svg class="i"><use href="#i-cart"/></svg></span><span class="body"><span class="top"><b>Mercado</b><span class="tabular">R$ 1.120 de R$ 1.400</span></span><span class="track"><i style="width:80%"></i></span></span></div>
+      </div>
+      <div class="f f3 card float" data-speed="1.15">
+        <div class="tx"><span class="tile" style="--c:var(--cat-1)"><svg class="i"><use href="#i-wallet"/></svg></span><span class="body"><span class="t">Salário</span><br><span class="m">Salário · 05/12</span></span><span class="a pos tabular">+R$ 9.800,00</span></div>
+      </div>
+      <div class="fade"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 Módulos -->
+<section class="modules" id="recursos" aria-label="O que entra no Trilha">
+  <div class="wrap">
+    <p>Tudo que entra na conta</p>
+    <div class="chips">
+      <span class="chip"><svg class="i"><use href="#i-wallet"/></svg>Contas</span>
+      <span class="chip"><svg class="i"><use href="#i-card"/></svg>Cartões</span>
+      <span class="chip"><svg class="i"><use href="#i-ticket"/></svg>Vale-refeição</span>
+      <span class="chip"><svg class="i"><use href="#i-trend"/></svg>Investimentos</span>
+      <span class="chip"><svg class="i"><use href="#i-piggy"/></svg>Cofrinhos</span>
+      <span class="chip"><svg class="i"><use href="#i-landmark"/></svg>Financiamentos</span>
+      <span class="chip"><svg class="i"><use href="#i-gift"/></svg>Desejos</span>
+      <span class="chip"><svg class="i"><use href="#i-plane"/></svg>Viagens</span>
+    </div>
+  </div>
+</section>
+
+<!-- 04 Pilar 1 -->
+<section class="sec pillar" id="como-funciona" aria-labelledby="p1">
+  <div class="wrap grid">
+    <div class="text">
+      <span class="num"><b>1</b>Tudo num lugar só</span>
+      <h2 id="p1">Quanto você tem de verdade, numa linha.</h2>
+      <p class="lead">Conta corrente, cartão, investimento, financiamento. O Trilha junta tudo e mostra o seu patrimônio líquido, já descontadas as dívidas.</p>
+      <ul>
+        <li><svg class="i"><use href="#i-check"/></svg>Contas em qualquer moeda, consolidadas em reais</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Fatura do cartão e parcelas futuras já contadas</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Investimentos e financiamentos no mesmo número</li>
+      </ul>
+    </div>
+    <div class="stack tabular">
+      <div class="card row" data-speed="1.18"><span class="tile" style="--c:var(--cat-1)"><svg class="i"><use href="#i-wallet"/></svg></span><span class="lbl"><b>Contas</b><small>4 contas, 2 bancos</small></span><span class="v">R$ 26.012,00</span></div>
+      <span class="op" data-speed="1.12">+</span>
+      <div class="card row" data-speed="1.06"><span class="tile" style="--c:var(--cat-6)"><svg class="i"><use href="#i-trend"/></svg></span><span class="lbl"><b>Investimentos</b><small>Renda fixa, ações e FIIs</small></span><span class="v">R$ 158.308,55</span></div>
+      <span class="op" data-speed="1.0">−</span>
+      <div class="card row" data-speed="0.94"><span class="tile" style="--c:var(--cat-7)"><svg class="i"><use href="#i-landmark"/></svg></span><span class="lbl"><b>Dívidas</b><small>Fatura em aberto e financiamento</small></span><span class="v neg">−R$ 40.424,30</span></div>
+      <span class="op" data-speed="0.88">=</span>
+      <div class="card total" data-speed="0.82"><span>Patrimônio líquido</span><strong>R$ 143.896,25</strong></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 Pilar 2 (sticky) -->
+<section class="simulate pillar" aria-labelledby="p2" data-sim>
+  <div class="sticky">
+    <div class="wrap grid">
+      <div class="text">
+        <span class="num"><b>2</b>Simule antes de decidir</span>
+        <h2 id="p2">E se você comprar aquele notebook?</h2>
+        <p class="lead">Veja o saldo dos próximos 12 meses com e sem a compra, à vista ou parcelado, antes de passar o cartão. Vale para aumento, nova assinatura ou uma viagem.</p>
+        <div class="progress-dots" aria-hidden="true"><i data-step="0"></i><i data-step="1"></i><i data-step="2"></i></div>
+      </div>
+      <div class="card simcard float tabular">
+        <div class="scenario"><span class="tile" style="--c:var(--cat-2)"><svg class="i"><use href="#i-gift"/></svg></span><span class="body"><b>Notebook</b><small>R$ 6.000 em 10x de R$ 600 · a partir de jan/27</small></span><span class="badge"><svg class="i"><use href="#i-info"/></svg>Exemplo</span></div>
+        <div class="legend"><span><i></i>Sem a compra</span><span><i class="sim"></i>Com a compra</span></div>
+        <svg class="plot" viewBox="0 0 560 260" aria-label="Gráfico: saldo projetado com e sem a compra">
+          <g stroke="var(--grid)"><line x1="40" y1="20" x2="560" y2="20"/><line x1="40" y1="90" x2="560" y2="90"/><line x1="40" y1="160" x2="560" y2="160"/><line x1="40" y1="230" x2="560" y2="230"/></g>
+          <g fill="var(--muted-ink)" font-size="11" font-family="Inter, sans-serif"><text x="0" y="24">40 mil</text><text x="0" y="94">30 mil</text><text x="0" y="164">20 mil</text><text x="0" y="234">10 mil</text>
+            <text x="40" y="252">jan</text><text x="166" y="252">abr</text><text x="294" y="252">jul</text><text x="420" y="252">out</text><text x="536" y="252">dez</text></g>
+          <path d="M40 150 C 90 140 130 132 170 126 C 230 116 280 98 330 90 C 390 80 450 66 500 56 C 530 50 548 46 560 44" fill="none" stroke="var(--cat-1)" stroke-width="2.5" stroke-linecap="round"/>
+          <path id="simline" d="M40 150 C 90 144 130 140 170 138 C 230 133 280 120 330 116 C 390 112 450 104 500 98 C 530 92 548 88 560 86" fill="none" stroke="var(--cat-2)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linecap="round" mask="url(#simmask)"/>
+          <mask id="simmask"><rect id="simreveal" x="0" y="0" width="0" height="260" fill="#fff"/></mask>
+        </svg>
+        <div class="readout"><span>Dezembro sem a compra<strong>R$ 36.600</strong></span><span>Com a compra<strong id="simval">R$ 30.600</strong></span><span>Diferença<strong style="color:var(--negative)">−R$ 6.000</strong></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 Pilar 3 -->
+<section class="sec pillar" aria-labelledby="p3">
+  <div class="wrap grid">
+    <div class="text">
+      <span class="num"><b>3</b>Planejado x real</span>
+      <h2 id="p3">O orçamento que avisa antes do susto.</h2>
+      <p class="lead">Defina quanto quer gastar por categoria e acompanhe o mês. Passou do limite? O Trilha mostra quanto, em reais, não só com uma cor.</p>
+      <ul>
+        <li><svg class="i"><use href="#i-check"/></svg>Copie o orçamento do mês anterior em um clique</li>
+        <li><svg class="i"><use href="#i-check"/></svg>Recorrências e parcelas já entram no previsto</li>
+      </ul>
+    </div>
+    <div class="budget tabular" data-cascade>
+      <div class="bh"><b>Dezembro de 2026</b><span>R$ 6.688 de R$ 7.530</span></div>
+      <div class="card bud" style="--c:var(--cat-1);transition-delay:0ms"><span class="tile"><svg class="i"><use href="#i-house"/></svg></span><span class="body"><span class="top"><b>Moradia</b><span>R$ 3.200 de R$ 3.200</span></span><span class="track"><i style="width:100%"></i></span></span></div>
+      <div class="card bud" style="--c:var(--cat-2);transition-delay:90ms"><span class="tile"><svg class="i"><use href="#i-cart"/></svg></span><span class="body"><span class="top"><b>Mercado</b><span>R$ 1.120 de R$ 1.400</span></span><span class="track"><i style="width:80%"></i></span></span></div>
+      <div class="card bud" style="--c:var(--cat-3);transition-delay:180ms"><span class="tile"><svg class="i"><use href="#i-utensils"/></svg></span><span class="body"><span class="top"><b>Restaurantes</b><span>R$ 742 de R$ 600</span></span><span class="track"><i class="over" style="width:81%"></i><i class="hatch" style="width:19%"></i></span><span class="note">R$ 142 acima do planejado</span></span></div>
+      <div class="card bud" style="--c:var(--cat-4);transition-delay:270ms"><span class="tile"><svg class="i"><use href="#i-bus"/></svg></span><span class="body"><span class="top"><b>Transporte</b><span>R$ 310 de R$ 450</span></span><span class="track"><i style="width:69%"></i></span></span></div>
+      <div class="card bud" style="--c:var(--cat-5);transition-delay:360ms"><span class="tile"><svg class="i"><use href="#i-party"/></svg></span><span class="body"><span class="top"><b>Lazer</b><span>R$ 280 de R$ 500</span></span><span class="track"><i style="width:56%"></i></span></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 Grupos e viagens -->
+<section class="sec groups" id="grupos" aria-labelledby="g">
+  <div class="wrap">
+    <div class="pillar"><div class="text" style="max-width:640px">
+      <span class="num"><b><svg class="i" style="width:12px;height:12px"><use href="#i-users"/></svg></b>Grupos e viagens</span>
+      <h2 id="g">Dividir a conta, sem planilha.</h2>
+      <p class="lead">Convide quem mora ou viaja com você. Cada um vê a visão do grupo e a sua parte, proporcional à renda ou do jeito que vocês combinarem.</p>
+    </div></div>
+    <div class="cards tabular">
+      <article class="card gcard" data-speed="1.06">
+        <header><span class="tile" style="--c:var(--cat-1)"><svg class="i"><use href="#i-house"/></svg></span><span><b>Casa</b><small>Aluguel de dezembro · R$ 3.200</small></span></header>
+        <div class="split" aria-label="Divisão: Lucas 60%, Ana 40%"><div style="width:60%;background:color-mix(in srgb, var(--cat-1) 78%, #000)">Lucas 60%</div><div style="width:40%;background:var(--cat-6)">Ana 40%</div></div>
+        <div class="people">
+          <div class="person"><span class="av">L</span><span class="n">Lucas <small>· renda maior</small></span><span class="v">R$ 1.920,00</span></div>
+          <div class="person"><span class="av">A</span><span class="n">Ana</span><span class="v">R$ 1.280,00</span></div>
+        </div>
+        <p class="muted">Divisão proporcional à renda de cada um, ou nos percentuais que vocês combinarem. No fim do mês, o Trilha mostra quem acerta com quem.</p>
+      </article>
+      <article class="card gcard" data-speed="0.94">
+        <header><span class="tile" style="--c:var(--cat-3)"><svg class="i"><use href="#i-plane"/></svg></span><span><b>Viagem a Lisboa</b><small>3 pessoas · gastos em euro</small></span></header>
+        <div class="fx">
+          <div class="box"><small>Jantar no Bairro Alto</small><strong>€ 96,00</strong></div>
+          <svg class="i"><use href="#i-arrow-right"/></svg>
+          <div class="box"><small>Em reais, na cotação do dia</small><strong>R$ 571,20</strong></div>
+        </div>
+        <div class="bud" style="--c:var(--cat-3);padding:4px 0 0">
+          <span class="body"><span class="top"><b>Orçamento da viagem</b><span>€ 412 de € 1.200</span></span><span class="track"><i style="width:34%"></i></span></span>
+        </div>
+        <p class="muted">Cada gasto guarda a moeda e a cotação usadas. Você acompanha quanto já foi, por categoria e por pessoa.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 08 Fechar o mês -->
+<section class="sec" aria-labelledby="m" style="padding-top:32px">
+  <div class="wrap">
+    <div class="pillar"><div class="text" style="max-width:640px">
+      <span class="num"><b><svg class="i" style="width:12px;height:12px"><use href="#i-check"/></svg></b>Fim do mês</span>
+      <h2 id="m">Feche o mês em três passos.</h2>
+    </div></div>
+    <div class="steps">
+      <div class="card step"><h3>Importe o extrato<svg class="i" aria-hidden="true"><use href="#i-file-up"/></svg></h3><p>Traga o arquivo do banco ou do cartão. Nada de digitar lançamento por lançamento.</p><div class="formats"><span>OFX</span><span>CSV</span><span>Excel</span></div></div>
+      <div class="card step"><h3>Confira<svg class="i" aria-hidden="true"><use href="#i-list-checks"/></svg></h3><p>O Trilha sugere a categoria de cada gasto e marca o que parece duplicado. Você só confirma.</p></div>
+      <div class="card step"><h3>Revise e planeje<svg class="i" aria-hidden="true"><use href="#i-chart"/></svg></h3><p>Veja o planejado x real, marque as contas pagas e já deixe o orçamento do mês que vem pronto.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 Claro e escuro -->
+<section class="sec themes" aria-labelledby="t" data-themes>
+  <div class="wrap">
+    <div class="thead">
+      <div style="display:grid;gap:16px;max-width:560px">
+        <h2 id="t">De dia ou de noite.</h2>
+        <p class="lead">Tema claro, escuro ou o mesmo do seu sistema. Os números continuam fáceis de ler nos dois.</p>
+      </div>
+      <div class="toggle" aria-hidden="true"><span><svg class="i"><use href="#i-sun"/></svg>Claro</span><span class="on"><svg class="i"><use href="#i-moon"/></svg>Escuro</span><span><svg class="i"><use href="#i-monitor"/></svg>Sistema</span></div>
+    </div>
+    <div class="compare" data-compare>
+      <div class="layer" data-mock></div>
+      <div class="layer dark-l dark" data-mock></div>
+      <div class="handle" aria-hidden="true"><svg class="i"><use href="#i-chev-lr"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 Segurança -->
+<section class="sec trust" aria-labelledby="s">
+  <div class="wrap">
+    <div class="pillar"><div class="text" style="max-width:640px">
+      <span class="num"><b><svg class="i" style="width:12px;height:12px"><use href="#i-lock"/></svg></b>Privacidade</span>
+      <h2 id="s">Seus dados, do seu jeito.</h2>
+    </div></div>
+    <div class="items">
+      <div class="item"><svg class="i"><use href="#i-shield"/></svg><b>Entrada com verificação em duas etapas</b><p>Além da senha, um código do seu aplicativo autenticador a cada login.</p></div>
+      <div class="item"><svg class="i"><use href="#i-lock"/></svg><b>Só você vê o que é seu</b><p>Cada conta enxerga apenas os próprios dados. Num grupo, os outros veem só o que é do grupo.</p></div>
+      <div class="item"><svg class="i"><use href="#i-download"/></svg><b>Exporte quando quiser</b><p>Baixe um backup completo em JSON a qualquer momento. Os dados são seus.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 CTA final -->
+<section class="sec final" id="criar-conta" aria-labelledby="f" style="padding-top:32px">
+  <div class="wrap">
+    <div class="box">
+      <svg class="trail2" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 396 C 250 386 420 356 620 368 C 820 380 980 336 1210 306" fill="none" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <h2 id="f">Comece sua trilha.</h2>
+      <p>Monte seu primeiro orçamento hoje e veja o mês que vem antes que ele chegue.</p>
+      <a href="#criar-conta" class="btn btn-primary btn-lg">Criar conta</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- 12 Rodapé -->
+<footer>
+  <div class="wrap">
+    <span class="logo"><span class="mark">T</span>Trilha</span>
+    <span class="by">Feito por <b>Lucas Ishida</b></span>
+    <nav class="social" aria-label="Lucas Ishida nas redes">
+      <a href="https://github.com/ishida3103" target="_blank" rel="noopener">GitHub <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+      <a href="https://www.linkedin.com/in/lucas-ishida-5535b71a5/" target="_blank" rel="noopener">LinkedIn <svg class="i"><use href="#i-arrow-up-right"/></svg></a>
+    </nav>
+    <p class="copy">© 2026 Trilha. Os valores mostrados nesta página são exemplos.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Monta os mocks do painel a partir do template.
+  const tpl = document.getElementById('mock-tpl');
+  document.querySelectorAll('[data-mock]').forEach((el) => el.appendChild(tpl.content.cloneNode(true)));
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 960px)');
+  const nav = document.querySelector('.topnav');
+  const layers = [...document.querySelectorAll('[data-speed]')];
+  const sim = document.querySelector('[data-sim]');
+  const reveal = document.getElementById('simreveal');
+  const dots = [...document.querySelectorAll('.progress-dots i')];
+  const compare = document.querySelector('[data-compare]');
+  const themes = document.querySelector('[data-themes]');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  // Mocks desenhados em 1200x760 e reduzidos para caber no container.
+  const hosts = [...document.querySelectorAll('[data-mock]')];
+  const fit = () => hosts.forEach((h) => h.style.setProperty('--s', mobile.matches ? 1 : Math.min(1, h.clientWidth / 1200)));
+
+  // Velocidade 1 = acompanha a rolagem. <1 fica para trás, >1 adianta. No mobile, metade do efeito.
+  function frame() {
+    const vh = innerHeight;
+    nav.classList.toggle('scrolled', scrollY > 8);
+    // A barra fica escura enquanto passa sobre a seção claro/escuro.
+    const tr = themes.getBoundingClientRect();
+    nav.classList.toggle('dark', tr.top < 36 && tr.bottom > 36);
+    if (reduce.matches) { reveal.setAttribute('width', 560); compare.style.setProperty('--split', '50%'); dots.forEach((d) => d.classList.add('on')); return; }
+    const k = mobile.matches ? 0.5 : 1;
+    for (const el of layers) {
+      const s = 1 + (parseFloat(el.dataset.speed) - 1) * k;
+      let y;
+      if (el.closest('.hero')) {
+        // Hero: parado no topo da página, o efeito começa com a rolagem.
+        y = mobile.matches ? 0 : scrollY * (1 - s); // no mobile os cartões ficam empilhados, sem sobreposição
+      } else {
+        // Demais seções: neutro quando o bloco passa pelo meio da tela, limitado a 120px.
+        const host = el.parentElement.getBoundingClientRect();
+        y = clamp(-(host.top + host.height / 2 - vh / 2) * (1 - s), -120, 120);
+      }
+      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    }
+    // Pilar 2: a linha da simulação se desenha durante a seção fixa.
+    const r = sim.getBoundingClientRect();
+    const p = mobile.matches ? 1 : clamp(-r.top / (r.height - vh), 0, 1);
+    reveal.setAttribute('width', (40 + p * 520).toFixed(1));
+    dots.forEach((d, i) => d.classList.toggle('on', p >= i / 3 + 0.01 || p === 1));
+    // Claro e escuro: o corte acompanha a rolagem, de 70% a 30%.
+    const c = compare.getBoundingClientRect();
+    const q = clamp((vh - c.top) / (vh + c.height), 0, 1);
+    compare.style.setProperty('--split', `${70 - q * 40}%`);
+  }
+  let ticking = false;
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { frame(); ticking = false; }); } };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { fit(); onScroll(); });
+  fit();
+  frame();
+
+  // Pilar 3: linhas do orçamento entram em cascata uma vez.
+  const cascade = document.querySelector('[data-cascade]');
+  new IntersectionObserver((entries, obs) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); obs.disconnect(); }
+  }, { threshold: 0.25 }).observe(cascade);
+})();
+</script>
+</body>
+</html>
