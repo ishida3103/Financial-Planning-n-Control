@@ -17,6 +17,7 @@
     "@date-fns/tz": "^1.5.0",
     "@fontsource-variable/inter": "^5.3.1",
     "@hookform/resolvers": "^7.0.12",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",

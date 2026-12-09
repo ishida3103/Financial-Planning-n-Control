@@ -66,14 +66,14 @@ export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Option
       const [row] = await this.createMany([input])
       return row
     },
-    async createMany(inputs: readonly I[]) {
+    async createMany(inputs: readonly I[], createOpts?: { keepIds?: boolean }) {
       const owner = currentOwner()
       const stamp = now()
       const rows = inputs.map(
         (input) =>
           schema.parse({
             ...(input as object),
-            id: newId(),
+            id: createOpts?.keepIds && (input as { id?: string }).id ? String((input as { id?: string }).id) : newId(),
             ...(owner ? { owner_id: owner } : {}),
             created_at: stamp,
             updated_at: stamp,

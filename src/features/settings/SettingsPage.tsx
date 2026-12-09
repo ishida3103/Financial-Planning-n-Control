@@ -23,6 +23,10 @@ import { useSession } from '@/data/session'
 import { formatMoney, money, parseAmount, toInputString } from '@/domain/money'
 import { createProfile } from '@/features/profiles/createProfile'
 import { FxSection, IndexesSection } from './MarketSections'
+import { BACKEND } from '@/data/backend'
+import { AccountSection, BrowserDataSection, CloudBackupSection } from './CloudSections'
+
+const CLOUD = BACKEND === 'supabase'
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
@@ -152,6 +156,45 @@ function ProfilesSection() {
   )
 }
 
+/** Cloud: the signed-in user's own profile (name and income; members of a shared group can read them). */
+function MyProfileSection() {
+  const { data: profiles = [] } = useCollection('profiles')
+  const { update } = useCollectionMutations('profiles')
+  const me = useSession((s) => s.activeProfileId)
+  const profile = profiles.find((p) => p.id === me)
+  const [name, setName] = useState<string | null>(null)
+  const [income, setIncome] = useState<string | null>(null)
+  if (!profile) return null
+  const nameValue = name ?? profile.name
+  const incomeValue = income ?? toInputString(money(profile.monthly_income_minor, 'BRL'))
+  return (
+    <Section id="perfil" title="Perfil" description="Nome e renda mensal. Quem está num grupo com você vê os dois, para a divisão proporcional.">
+      <form
+        className="grid gap-3 rounded-xl border bg-card p-5 sm:grid-cols-[1fr_12rem_auto] sm:items-start"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          const parsed = parseAmount(incomeValue, 'BRL')
+          if (!nameValue.trim()) return toast.error('Dê um nome ao perfil.')
+          if (!parsed || parsed.amountMinor < 0) return toast.error('Renda inválida. Use algo como 8.500,00.')
+          update.mutate(
+            { id: profile.id, patch: { name: nameValue.trim(), monthly_income_minor: parsed.amountMinor } },
+            { onSuccess: () => toast.success('Perfil atualizado.') },
+          )
+        }}
+      >
+        <Field label="Nome">{(p) => <Input {...p} value={nameValue} onChange={(e) => setName(e.target.value)} />}</Field>
+        <Field label="Renda mensal">
+          {(p) => <Input {...p} inputMode="decimal" className="tabular text-right" value={incomeValue} onChange={(e) => setIncome(e.target.value)} />}
+        </Field>
+        <Button type="submit" className="h-9 sm:mt-6">
+          Salvar
+        </Button>
+      </form>
+    </Section>
+  )
+}
+
 function BackupSection() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<BackupFile | null>(null)
@@ -261,10 +304,24 @@ export function SettingsPage() {
     <div className="flex flex-col gap-8">
       <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
       <div>
-        <ProfilesSection />
+        {CLOUD ? (
+          <>
+            <AccountSection Section={Section} />
+            <MyProfileSection />
+          </>
+        ) : (
+          <ProfilesSection />
+        )}
         <FxSection Section={Section} />
         <IndexesSection Section={Section} />
-        <BackupSection />
+        {CLOUD ? (
+          <>
+            <CloudBackupSection Section={Section} />
+            <BrowserDataSection Section={Section} />
+          </>
+        ) : (
+          <BackupSection />
+        )}
       </div>
     </div>
   )

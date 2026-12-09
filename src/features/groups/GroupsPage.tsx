@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { repositories } from '@/data'
+import { BACKEND } from '@/data/backend'
 import { useCollection } from '@/data/hooks'
 import { useSession } from '@/data/session'
 import { money, parseAmount, toInputString } from '@/domain/money'
@@ -20,6 +21,98 @@ import { brl } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { GroupOverview } from './GroupOverview'
 import { useMyGroups, type MyGroup } from './useMyGroups'
+import { useInviteActions, useReceivedInvites, useSentInvites } from './invites'
+
+const CLOUD = BACKEND === 'supabase'
+
+/** Owner invites by e-mail; the person joins after signing in with that e-mail (and MFA) and accepting. */
+function InviteMembers({ group }: { group: MyGroup }) {
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState<string>()
+  const { data: sent = [] } = useSentInvites(group.id, true)
+  const { invite, cancel } = useInviteActions()
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const clean = email.trim().toLowerCase()
+    if (!/^[^@s]+@[^@s]+.[^@s]+$/.test(clean)) return setError('Digite um e-mail válido.')
+    if (sent.some((i) => i.email === clean)) return setError('Esse e-mail já foi convidado.')
+    setError(undefined)
+    try {
+      await invite.mutateAsync({ groupId: group.id, email: clean })
+      setEmail('')
+      toast.success(`Convite registrado. Peça para ${clean} entrar no Trilha com esse e-mail e aceitar em Grupos.`)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível convidar.')
+    }
+  }
+
+  return (
+    <div className="mt-4 grid gap-3">
+      {sent.length > 0 && (
+        <ul className="grid gap-1 text-sm">
+          {sent.map((i) => (
+            <li key={i.id} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                {i.email} <span className="text-xs">· convite pendente</span>
+              </span>
+              <Button variant="ghost" size="icon" aria-label={`Cancelar convite de ${i.email}`} onClick={() => cancel.mutate(i.id)}>
+                <X />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={submit} className="flex items-start gap-2" noValidate>
+        <div className="flex-1">
+          <Field label="Convidar por e-mail" error={error}>
+            {(p) => <Input {...p} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="pessoa@email.com" />}
+          </Field>
+        </div>
+        <Button type="submit" variant="outline" className="mt-6" disabled={invite.isPending}>
+          <UserPlus aria-hidden /> Convidar
+        </Button>
+      </form>
+    </div>
+  )
+}
+
+/** Invites addressed to the signed-in e-mail. */
+function ReceivedInvites() {
+  const { data: invites = [] } = useReceivedInvites()
+  const { accept, cancel } = useInviteActions()
+  if (!invites.length) return null
+  return (
+    <Panel title="Convites para você">
+      <ul className="divide-y">
+        {invites.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center gap-3 py-2">
+            <span className="min-w-0 flex-1">
+              <span className="font-medium">{i.group_name}</span>
+              <span className="block text-sm text-muted-foreground">Convite de {i.invited_by_name}. Ao entrar, os membros veem seu nome e sua renda mensal.</span>
+            </span>
+            <Button
+              size="sm"
+              onClick={async () => {
+                try {
+                  await accept.mutateAsync(i.id)
+                  toast.success(`Você entrou em ${i.group_name}.`)
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : 'Não foi possível aceitar.')
+                }
+              }}
+            >
+              Aceitar
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => cancel.mutate(i.id)}>
+              Recusar
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
 
 const invalidateGroups = (c: ReturnType<typeof useQueryClient>) => Promise.all([c.invalidateQueries({ queryKey: ['groups'] }), c.invalidateQueries({ queryKey: ['groupMembers'] })])
 
@@ -51,7 +144,7 @@ function GroupForm({ initial, onDone }: { initial?: MyGroup; onDone: (id?: strin
       const g = await repositories.groups.create(input)
       await repositories.groupMembers.create({ group_id: g.id, profile_id: me, role: 'owner', share_bps: FULL_SHARE_BPS })
       await invalidateGroups(client)
-      toast.success('Grupo criado. Agora adicione os membros.')
+      toast.success(CLOUD ? 'Grupo criado. Agora convide os membros por e-mail.' : 'Grupo criado. Agora adicione os membros.')
       onDone(g.id)
     }
   }
@@ -181,7 +274,8 @@ function Members({ group, isOwner }: { group: MyGroup; isOwner: boolean }) {
         </div>
       )}
       {custom && !valid && <p className="mt-2 text-sm text-negative">Os percentuais não somam 100%; até corrigir, a divisão segue a renda.</p>}
-      {isOwner && candidates.length > 0 && (
+      {isOwner && CLOUD && <InviteMembers group={group} />}
+      {isOwner && !CLOUD && candidates.length > 0 && (
         <div className="mt-4 flex gap-2">
           <NativeSelect aria-label="Perfil para adicionar" value={adding} onChange={(e) => setAdding(e.target.value)} className="flex-1">
             <option value="">Adicionar membro…</option>
@@ -196,7 +290,7 @@ function Members({ group, isOwner }: { group: MyGroup; isOwner: boolean }) {
           </Button>
         </div>
       )}
-      {isOwner && candidates.length === 0 && (
+      {isOwner && !CLOUD && candidates.length === 0 && (
         <p className="mt-4 text-sm text-muted-foreground">
           Para testar com outra pessoa, crie um perfil em{' '}
           <Link to="/configuracoes" className="text-primary underline">
@@ -246,6 +340,7 @@ export function GroupsPage() {
           </Button>
         }
       />
+      <ReceivedInvites />
       {groups.length === 0 ? (
         <EmptyState
           title="Você ainda não está em nenhum grupo"
@@ -255,8 +350,9 @@ export function GroupsPage() {
             </Button>
           }
         >
-          Crie um grupo como "Casa", defina como dividir (pela renda ou por percentual) e adicione os membros. Por enquanto, tudo roda neste navegador: os
-          membros são outros perfis criados em Configurações.
+          Crie um grupo como "Casa", defina como dividir (pela renda ou por percentual) e adicione os membros. {CLOUD
+            ? 'Os membros entram por convite no e-mail deles e veem apenas o que for compartilhado com o grupo.'
+            : 'Por enquanto, tudo roda neste navegador: os membros são outros perfis criados em Configurações.'}
         </EmptyState>
       ) : (
         <>

@@ -6,6 +6,11 @@ import { ALL_NAV_ITEMS } from '@/app/nav'
 import { Toaster } from '@/components/ui/sonner'
 import { useCollection } from '@/data/hooks'
 import { useSession } from '@/data/session'
+import { BACKEND, supabaseConfigError } from '@/data/backend'
+import { startAuth, useAuth } from '@/features/auth/auth-store'
+import { ConfigErrorScreen, MfaChallengeScreen, MfaEnrollScreen, NewPasswordScreen, SignedOutScreen } from '@/features/auth/AuthScreens'
+import { CloudSetupScreen } from '@/features/auth/CloudSetup'
+import { useIdleLogout } from '@/features/auth/useIdleLogout'
 import { AccountsPage } from '@/features/accounts/AccountsPage'
 import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
@@ -60,13 +65,46 @@ const router = createBrowserRouter([
   { path: '*', element: <AppShell /> },
 ])
 
-/** No active (or a deleted) profile → welcome screen; every owned query needs a profile (ADR-07). */
-function Gate() {
+/** Local mode (tests, offline dev): no active (or a deleted) profile → welcome screen (ADR-07). */
+function LocalGate() {
   const activeId = useSession((s) => s.activeProfileId)
   const { data: profiles, isLoading } = useCollection('profiles')
   if (isLoading) return null
   if (!activeId || !profiles?.some((p) => p.id === activeId)) return <WelcomePage />
   return <RouterProvider router={router} />
+}
+
+/**
+ * Cloud mode (ADR-14): password → TOTP code (aal2) → own profile → app. Nothing below `ready` runs a data query.
+ */
+function CloudGate() {
+  const status = useAuth((s) => s.status)
+  const recovering = useAuth((s) => s.recovering)
+  useIdleLogout(status === 'ready')
+  if (status === 'loading') return null
+  if (status === 'signedOut') return <SignedOutScreen />
+  if (status === 'enroll') return <MfaEnrollScreen />
+  if (status === 'challenge') return <MfaChallengeScreen />
+  if (recovering) return <NewPasswordScreen />
+  return <CloudProfileGate />
+}
+
+function CloudProfileGate() {
+  const uid = useAuth((s) => s.session?.user.id)
+  const { data: profiles, isLoading, error } = useCollection('profiles')
+  if (isLoading) return null
+  if (error) return <ConfigErrorScreen message={error.message} />
+  if (!profiles?.some((p) => p.id === uid)) return <CloudSetupScreen />
+  return <RouterProvider router={router} />
+}
+
+const configError = supabaseConfigError()
+if (BACKEND === 'supabase' && !configError) startAuth()
+
+function Gate() {
+  if (BACKEND === 'local') return <LocalGate />
+  if (configError) return <ConfigErrorScreen message={configError} />
+  return <CloudGate />
 }
 
 export default function App() {

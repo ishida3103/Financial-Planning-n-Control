@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { NAV_GROUPS, SETTINGS_ITEM, type NavItem } from './nav'
 import { ProfileSwitcher } from './ProfileSwitcher'
 import { StorageWarning } from './StorageWarning'
+import { BACKEND } from '@/data/backend'
 import { useRecurrenceSync } from '@/features/finance/useRecurrenceSync'
 import { useIndexesSync } from '@/features/settings/useIndexesSync'
 import { TransactionDialog } from '@/features/transactions/TransactionDialog'
@@ -64,7 +65,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-col">
         <MobileBar />
-        <StorageWarning />
+        {BACKEND === 'local' && <StorageWarning />}
         <main id="conteudo" className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           <Outlet />
           <TransactionDialog />

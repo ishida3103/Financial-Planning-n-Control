@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: true,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5174',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     trace: 'retain-on-failure',
@@ -16,8 +16,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
   ],
   webServer: {
-    command: 'npx vite --port 5173 --strictPort',
-    url: 'http://localhost:5173',
+    command: 'npx vite --port 5174 --strictPort --bypass-lock',
+    // E2E runs against the local adapter (no network, no login); the cloud path is covered by supabase/tests.
+    env: { VITE_DATA_BACKEND: 'local' },
+    url: 'http://localhost:5174',
     reuseExistingServer: true,
   },
 })

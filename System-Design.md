@@ -1,6 +1,6 @@
 # System Design — Financial Planning & Control
 
-> **Estado em 2026-12-09:** o MVP local está **`Implementado`** (Fases 0 a 4 do PRD, commits `011ce3b` a `d9291bc`, mais as evoluções da v1.2: recorrências nas faturas futuras, renda comprometida no Painel, cópia de orçamento em lote e índices do Banco Central). Da v1.2 em diante, as seções 7 a 14 foram conferidas contra o código e descrevem o sistema como ele é; o que ainda não existe está marcado **`Planejado`**. Continua planejada a v1 com Supabase + Netlify (seções 13, 17 e 21).
+> **Estado em 2026-12-09:** o MVP local está **`Implementado`** (Fases 0 a 4 do PRD, commits `011ce3b` a `d9291bc`, mais as evoluções da v1.2: recorrências nas faturas futuras, renda comprometida no Painel, cópia de orçamento em lote e índices do Banco Central). Da v1.2 em diante, as seções 7 a 14 foram conferidas contra o código e descrevem o sistema como ele é; o que ainda não existe está marcado **`Planejado`**. **Atualização v1.3 (2026-12-09):** a camada de dados ganhou o adaptador Supabase (padrão), com login por senha + TOTP obrigatório, RLS testada e grupos por convite de e-mail (ADR-14, [SECURITY.md](SECURITY.md)). O modo `localStorage` continua para os testes. A publicação no Netlify segue planejada.
 
 ---
 
@@ -9,7 +9,7 @@
 | Campo | Valor |
 |---|---|
 | Projeto | Financial Planning & Control |
-| Versão | 1.2 |
+| Versão | 1.3 |
 | Status | MVP local implementado; documento em revisão |
 | Responsável técnico | Lucas Hiratsuka Ishida |
 | Data | 2026-12-06 |
@@ -23,6 +23,7 @@
 | 1.0 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | Criação: stack, arquitetura do MVP local, modelo de dados, fluxos, ADRs, processo com agentes e roteiro de migração para Supabase + Netlify. |
 | 1.1 | 2026-12-06 | Lucas Hiratsuka Ishida (com Claude) | MVP local construído (Fases 0–4). Estrutura real do projeto, estratégia de testes como está, APIs de cotação escolhidas (chamada direta do navegador, sem proxy), dívida técnica de design paga e perguntas em aberto respondidas. |
 | 1.2 | 2026-12-09 | Lucas Hiratsuka Ishida (com Claude) | Conferência completa contra o código: stack, contêineres, repositórios, modelo de dados (faturas derivadas, compartilhamento por `group_id`), integrações e transversais corrigidos para o que existe. Novos fluxos: atualização diária dos índices do Banco Central (11.5) e faturas futuras e renda comprometida (11.6); 11.1 a 11.4 reescritos conforme o código. ADR-11 (índices do BCB), ADR-12 (faturas e projeções derivadas) e ADR-13 (substitui a ADR-08). Riscos, dívidas e perguntas em aberto atualizados. |
+| 1.3 | 2026-12-09 | Lucas Hiratsuka Ishida (com Claude) | Ligação com o Supabase: adaptador `createSupabaseRepository` escolhido por `VITE_DATA_BACKEND`, migração SQL com RLS exigindo MFA (`aal2`), convites de grupo por e-mail, importação dos dados locais para a conta, CSP e cabeçalhos de segurança. ADR-14 (substitui a ADR-10). Segurança (seção 14) reescrita; relatório completo em SECURITY.md. |
 
 ---
 
@@ -604,7 +605,12 @@ Leitura: no MVP o Vite só entrega o bundle; os dados nunca saem do navegador e 
 
 Conferido em 2026-12-09. Onde o planejado na v1.0 não foi construído, isso está dito.
 
-- **Segurança:** os dados do usuário não saem do navegador; para fora só vão códigos de ativos, moedas e séries. Nenhum `dangerouslySetInnerHTML`; arquivos importados são lidos só em memória e cada linha é validada pelo schema Zod antes de gravar. Não há limite de tamanho de upload (o 5 MB da v1.0 não foi implementado). Perfis simulados não têm senha: quem abre o navegador vê todos os perfis. O token da brapi fica em texto no `localStorage` e no backup. v1: Supabase Auth, RLS em todas as tabelas com política "dono ou membro do grupo do `group_id`/`shared_group_ids`", `service_role` só em Functions.
+- **Segurança (v1.3, detalhes e riscos em [SECURITY.md](SECURITY.md)):**
+  - **Login:** e-mail confirmado, senha de 12 ou mais caracteres e TOTP obrigatório a cada entrada (`features/auth`). Logout após 15 minutos de inatividade.
+  - **Autorização:** só no banco. RLS em todas as 22 tabelas, nada para `anon`, e toda política exige `aal2`. Compartilhamento somente leitura para membros de grupo, e só por convite.
+  - **Navegador:** CSP no build e cabeçalhos HTTP em `public/_headers`. Nenhum `dangerouslySetInnerHTML`, e toda linha lida ou gravada passa pelo Zod. Upload de backup limitado a 20 MB.
+  - **Pontos abertos:** a sessão fica no `localStorage`; o token da brapi fica na tabela `settings` (protegido por RLS, mas visível ao front).
+  - **Modo local:** só para testes e sem senha.
 - **Tratamento de erros:** erros tipados só na camada de dados (`CorruptCollectionError`, `StorageFullError`, `NotFoundError`); validação de formulário com mensagens em pt-BR junto ao campo; falhas de rede viram retorno `{ encontrados, falhas }` e toast (sonner) com sucesso, aviso parcial ou erro. Não existe Error Boundary: um erro inesperado de renderização derruba a tela (dívida técnica).
 - **Logs e métricas:** não há telemetria nem eventos de produto no MVP. Os testes e2e falham em qualquer erro ou aviso de console, que funciona como o "alarme" do ambiente local. v1: logs do Netlify e do Supabase; ferramenta de monitoramento `A definir`.
 - **Cache e desempenho:** TanStack Query com `staleTime: Infinity` e `retry: false`; cada mutação invalida a coleção afetada. Valores derivados (saldos, faturas, projeções, renda comprometida) são recalculados com `useMemo` a cada mudança. Não há cache de cotações: vale o último valor gravado. O XLSX é carregado sob demanda (`import()`); o resto do app vai num bundle único (dívida técnica). Listas não são virtualizadas.
@@ -645,10 +651,11 @@ v1: SLO e alertas `A definir` conforme os planos do Netlify e do Supabase; backu
 | ADR-07 | Perfis simulados para testar grupos no MVP | 2026-12-06 | Aceita |
 | ADR-08 | Recorrências materializadas sob demanda e idempotentes | 2026-12-06 | Substituída por ADR-13 |
 | ADR-09 | shadcn/ui + ReUI + Recharts para a interface | 2026-12-06 | Aceita |
-| ADR-10 | Supabase + Netlify Functions como backend da v1 | 2026-12-06 | Proposta |
+| ADR-10 | Supabase + Netlify Functions como backend da v1 | 2026-12-06 | Substituída por ADR-14 |
 | ADR-11 | Selic, CDI e IPCA do Banco Central, direto do navegador, com atualização diária opcional | 2026-12-09 | Aceita |
 | ADR-12 | Faturas, previsões e totais derivados em leitura, sem tabela própria | 2026-12-09 | Aceita (registra decisão já praticada desde a Fase 1) |
 | ADR-13 | Recorrências: janela até o fim do mês seguinte, previstos seguem a regra, o resto é projetado | 2026-12-09 | Aceita |
+| ADR-14 | Supabase direto do navegador, com RLS que exige MFA e grupos por convite | 2026-12-09 | Aceita |
 
 **ADR-01 — SPA React + Vite, sem servidor no MVP**
 - **Contexto:** o autor quer validar o produto localmente antes de qualquer infraestrutura e escolheu React com Vite.
@@ -705,11 +712,12 @@ v1: SLO e alertas `A definir` conforme os planos do Netlify e do Supabase; backu
 - **Alternativas:** Untitled UI React (recusado: o kit Figma é pago e não há Figma no fluxo); Kibo UI (complementar, se faltar algum componente).
 - **Consequências:** componentes viram código do projeto (fácil de estilizar); é preciso disciplina de tokens para o colorido não quebrar o contraste.
 
-**ADR-10 — Supabase + Netlify Functions na v1** *(Proposta)*
+**ADR-10 — Supabase + Netlify Functions na v1** *(Substituída por ADR-14 em 2026-12-09)*
 - **Contexto:** o destino final é Netlify + Supabase; o Netlify não mantém servidor Node permanente.
 - **Decisão proposta:** sem API própria; o front fala com o Supabase (RLS) e com Netlify Functions para proxy de cotações, tarefas agendadas e operações privilegiadas.
 - **Alternativas:** API Node/NestJS ou Python/FastAPI hospedada fora (Render, Railway) — recusada por ora: mais uma peça para manter sem ganho claro.
 - **Consequências:** regras de acesso vivem nas políticas de RLS (precisam de testes); a decisão final fica para quando o autor pedir a ligação (seção 21).
+- **Status:** Substituída por ADR-14: o Supabase foi adotado; as Functions ficaram para quando houver segredo de servidor (token da brapi).
 
 **ADR-11 — Índices do Banco Central direto do navegador, com atualização diária opcional**
 - **Contexto:** a renda fixa (RF-28) usa premissas anuais de CDI, IPCA e, com o Tesouro Selic, Selic. Digitá-las à mão deixava os valores velhos sem que o usuário percebesse. O SGS do Banco Central é público, gratuito, sem chave e responde com CORS liberado (verificado em 2026-12-09).
@@ -728,6 +736,22 @@ v1: SLO e alertas `A definir` conforme os planos do Netlify e do Supabase; backu
 - **Decisão:** manter a materialização idempotente (chave `recurrence_id + data`) até o fim do mês seguinte; a cada abertura, `plannedDrift` realinha os previstos do mês atual em diante com a regra (conta ou cartão, `invoice_month`, valor, descrição, categoria e grupo), sem tocar realizados; além da janela, as ocorrências são projetadas em leitura (ADR-12).
 - **Alternativas consideradas:** materializar 12 meses (recusada: muitas linhas e mais edições a propagar); atualizar os previstos só na tela de edição da regra (recusada: não corrigiria dados já desalinhados nem edições feitas por outros caminhos).
 - **Consequências:** faturas futuras e Painel mostram o planejado sem gravar o futuro; dados antigos se corrigem sozinhos ao abrir o app. Pendência: pausar uma regra ou encurtar a data de fim ainda não remove os previstos já criados (seção 18).
+
+**ADR-14 — Supabase direto do navegador, com RLS que exige MFA e grupos por convite** *(substitui a ADR-10)*
+- **Contexto:** em 2026-12-09 o autor pediu a ligação com o Supabase (projeto `fygrwbjzrbdzalihgiyb`), que cada usuário veja só os próprios dados e segurança "nem que seja exagerada". Decisões do autor: senha + MFA obrigatório; grupos mantidos com convite por e-mail; SQL gerado e colado por ele no SQL Editor (nenhuma credencial administrativa sai da conta dele); dados locais atuais associados à conta dele.
+- **Decisão:** o front fala direto com o PostgREST do Supabase pela chave anon. Toda a autorização mora no banco: RLS em todas as tabelas, sem permissão para `anon`, e todas as políticas passam por `app.uid()`, que só devolve o usuário em sessão `aal2`. Compartilhamento em grupo é só leitura, decidido por funções `security definer` no schema `app` (não exposto). Os `WITH CHECK` impedem apontar dados para grupos ou viagens alheios. A entrada em grupo acontece só pela RPC `accept_group_invite`. O adaptador `createSupabaseRepository` cumpre o mesmo contrato `Repository` (paginação de 1000, validação Zod na leitura e na escrita, `keepIds` para migrar dados com referências) e é escolhido por `VITE_DATA_BACKEND`, com `local` só nos testes. `fx_rates` passou a ser por usuário. A migração dos dados locais (`cloud-import.ts`) leva um perfil por vez, é reexecutável (pula ids já existentes) e descarta vínculos com grupos que não vêm junto.
+- **Alternativas consideradas:**
+  - Netlify Functions como API: recusada por ora, porque não há segredo de servidor ainda e seria mais uma peça.
+  - MFA só no front: recusado, porque uma sessão só com senha leria tudo pela API.
+  - Link mágico: recusado pelo autor; o e-mail vira fator único.
+  - Remover grupos: recusado pelo autor.
+  - Supabase CLI com `db push`: recusado, porque exigiria credencial do banco fora da conta.
+- **Consequências:**
+  - A segurança não depende do front. As regras têm 32 testes automáticos com a migração real rodando em PGlite (`supabase/tests/rls.test.ts`).
+  - Toda tabela nova exige política e teste.
+  - Perder o autenticador exige intervenção manual no painel.
+  - A sessão fica no `localStorage` (mitigado com CSP).
+  - Operações em duas tabelas continuam sem transação (risco maior na rede; seção 18).
 
 ---
 
@@ -813,10 +837,13 @@ Combinação escolhida a partir do vault "Claude" do Obsidian. Regra do vault: *
 
 | Pergunta | Responsável | Prazo |
 |---|---|---|
-| ADR-10: confirmar Supabase + Netlify Functions (sem API própria) quando for feita a ligação | Lucas | Antes da v1 |
+| ~~ADR-10: confirmar Supabase + Netlify Functions~~ Respondido na ADR-14: Supabase direto; Functions só quando houver segredo de servidor. | — | v1.3 |
+| Tornar o repositório do GitHub privado (hoje é público e expõe o e-mail do autor no histórico) | Lucas | Imediato |
+| Região do projeto Supabase: é `sa-east-1`? (LGPD, transferência internacional) | Lucas | Antes de outros usuários |
+| Códigos de recuperação ou segundo autenticador de reserva para quem perder o celular | Lucas | Antes de outros usuários |
 | ~~Qual provedor de cotação usar?~~ Respondido: brapi (ações, FIIs, Ibovespa; exige token gratuito em Configurações), CoinGecko (cripto, sem token), AwesomeAPI (moedas). Sem token, o preço é informado à mão. | — | Fase 3 |
 | ~~Chamada direta ou proxy do Vite?~~ Respondido: as três aceitam chamada direta do navegador; o proxy ficou vazio. Na v1 o token da brapi vai para uma Function. | — | Fase 3 |
-| Supabase Auth com link mágico ou senha? | Lucas | Antes da v1 |
+| ~~Supabase Auth com link mágico ou senha?~~ Respondido: senha + TOTP obrigatório (ADR-14). | — | v1.3 |
 | Manter o `localStorage` mesmo se a cota apertar, ou aceitar IndexedDB antes da v1? | Lucas | Quando o gatilho da seção 17 ocorrer |
 | ~~Iniciar o repositório Git?~~ Feito: um commit por fase em `main`. | — | Fase 0 |
 | Divergência: o objetivo de qualidade 3 fala em aviso a 70% da cota; o código avisa a 80% (`StorageWarning.tsx`). Qual vale? | Lucas | Próxima revisão |

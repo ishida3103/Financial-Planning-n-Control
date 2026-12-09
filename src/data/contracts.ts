@@ -17,7 +17,11 @@ export interface Repository<T extends RowBase, I = CreateInput<T>> {
   list(): Promise<T[]>
   get(id: string): Promise<T | undefined>
   create(input: I): Promise<T>
-  createMany(inputs: readonly I[]): Promise<T[]>
+  /**
+   * `keepIds`: use the `id` present in each input instead of generating one. Only for moving existing data
+   * (backup import, local → cloud migration), so references between rows keep working.
+   */
+  createMany(inputs: readonly I[], opts?: { keepIds?: boolean }): Promise<T[]>
   update(id: string, patch: Partial<I>): Promise<T>
   remove(id: string): Promise<void>
   removeMany(ids: readonly string[]): Promise<void>
