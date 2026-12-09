@@ -252,10 +252,6 @@ export function MfaEnrollScreen() {
       ) : (
         <div className="grid gap-5">
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>
-              Se o aplicativo já tem alguma entrada <strong className="font-medium text-foreground">Trilha</strong> ou{' '}
-              <strong className="font-medium text-foreground">financialpnc</strong> de tentativas anteriores, apague-a: ela não vale mais.
-            </li>
             <li>Escaneie o QR code abaixo (gerado às {enrollment.createdAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}).</li>
             <li>Digite o código que aparece na entrada nova. Não recarregue a página antes de confirmar: isso gera outro QR code.</li>
           </ol>
