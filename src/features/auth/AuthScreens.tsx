@@ -202,6 +202,7 @@ interface Enrollment {
   factorId: string
   qr: string
   secret: string
+  createdAt: Date
 }
 let pendingEnroll: Promise<Enrollment> | null = null
 
@@ -211,9 +212,10 @@ function enrollTotp(): Promise<Enrollment> {
     const mfa = supabase().auth.mfa
     const { data: factors } = await mfa.listFactors()
     for (const f of factors?.all ?? []) if (f.status === 'unverified') await mfa.unenroll({ factorId: f.id })
-    const { data, error } = await mfa.enroll({ factorType: 'totp', friendlyName: `Trilha ${new Date().toISOString().slice(0, 10)}` })
+    // Issuer "Trilha" is the name the authenticator app shows; friendlyName must be unique per user.
+    const { data, error } = await mfa.enroll({ factorType: 'totp', issuer: 'Trilha', friendlyName: `Trilha ${new Date().toISOString()}` })
     if (error || !data) throw error ?? new Error('enroll')
-    return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret }
+    return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret, createdAt: new Date() }
   })().finally(() => {
     setTimeout(() => (pendingEnroll = null), 1000)
   })
@@ -224,9 +226,14 @@ function enrollTotp(): Promise<Enrollment> {
 export function MfaEnrollScreen() {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
   const [failed, setFailed] = useState(false)
+  const [round, setRound] = useState(0)
   useEffect(() => {
     enrollTotp().then(setEnrollment, () => setFailed(true))
-  }, [])
+  }, [round])
+  const regenerate = () => {
+    setEnrollment(null)
+    setRound((r) => r + 1)
+  }
 
   return (
     <AuthLayout
@@ -244,6 +251,14 @@ export function MfaEnrollScreen() {
         <p role="status">Preparando…</p>
       ) : (
         <div className="grid gap-5">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>
+              Se o aplicativo já tem alguma entrada <strong className="font-medium text-foreground">Trilha</strong> ou{' '}
+              <strong className="font-medium text-foreground">financialpnc</strong> de tentativas anteriores, apague-a: ela não vale mais.
+            </li>
+            <li>Escaneie o QR code abaixo (gerado às {enrollment.createdAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}).</li>
+            <li>Digite o código que aparece na entrada nova. Não recarregue a página antes de confirmar: isso gera outro QR code.</li>
+          </ol>
           <div className="grid place-items-center rounded-lg border bg-white p-4">
             <img src={enrollment.qr} alt="QR code para cadastrar o Trilha no aplicativo autenticador" className="size-48" />
           </div>
@@ -255,12 +270,18 @@ export function MfaEnrollScreen() {
             label="Código de 6 números mostrado no aplicativo"
             onCode={async (code) => {
               const { error } = await supabase().auth.mfa.challengeAndVerify({ factorId: enrollment.factorId, code })
-              if (error) return authErrorMessage(error)
+              if (error) {
+                if (error.code === 'mfa_factor_not_found') return 'Este QR code expirou. Toque em "Gerar outro QR code" e escaneie de novo.'
+                return `${authErrorMessage(error)} Confira se está usando a entrada do Trilha criada agora e se o celular está com data e hora automáticas.`
+              }
               toast.success('Autenticador cadastrado. Ele será pedido a cada entrada.')
               await refreshAuth()
               return null
             }}
           />
+          <Button variant="ghost" size="sm" onClick={regenerate}>
+            Gerar outro QR code
+          </Button>
         </div>
       )}
     </AuthLayout>
@@ -287,7 +308,8 @@ export function MfaChallengeScreen() {
           const factor = data?.totp.find((f) => f.status === 'verified')
           if (!factor) return 'Nenhum autenticador cadastrado. Saia e entre de novo.'
           const { error } = await mfa.challengeAndVerify({ factorId: factor.id, code })
-          if (error) return authErrorMessage(error)
+          if (error)
+            return `${authErrorMessage(error)} Se o aplicativo tem mais de uma entrada do Trilha, tente as outras: só a que foi confirmada no cadastro vale.`
           await refreshAuth()
           return null
         }}
