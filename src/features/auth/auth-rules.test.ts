@@ -22,6 +22,19 @@ describe('authErrorMessage', () => {
   })
 })
 
+describe('looksLikeSupabaseKey', () => {
+  it('rejects placeholders and accepts real key shapes', async () => {
+    const { looksLikeSupabaseKey } = await import('@/data/backend')
+    expect(looksLikeSupabaseKey('anon/publishable')).toBe(false)
+    expect(looksLikeSupabaseKey('')).toBe(false)
+    expect(looksLikeSupabaseKey('sb_publishable_AbCdEf0123456789xyz')).toBe(true)
+    expect(looksLikeSupabaseKey('eyJhbGciOi.eyJyb2xlIjoiYW5vbiJ9.c2ln')).toBe(true)
+  })
+  it('explains an invalid key instead of a generic error', () => {
+    expect(authErrorMessage({ message: 'Invalid API key', status: 401 })).toMatch(/chave do Supabase/)
+  })
+})
+
 describe('looksLikeServiceRole', () => {
   const jwt = (role: string) => `x.${btoa(JSON.stringify({ role })).replace(/=+$/, '')}.y`
   it('catches the secret key in both formats', () => {

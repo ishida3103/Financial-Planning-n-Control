@@ -27,6 +27,11 @@ export function authErrorMessage(error: { code?: string; message?: string; statu
   if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || error.status === 429)
     return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.'
   if (code === 'user_already_exists') return 'Não foi possível criar a conta com esses dados.'
+  if (/invalid api key|no api key/i.test(msg) || code === 'invalid_api_key')
+    return 'O app está com a chave do Supabase errada. Avise quem administra o Trilha (variável VITE_SUPABASE_ANON_KEY).'
+  if (code === 'signup_disabled') return 'O cadastro de novas contas está desativado.'
+  if (code === 'email_address_invalid') return 'Este e-mail não é aceito. Use outro endereço.'
+  if (/error sending .*email/i.test(msg)) return 'Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.'
   if (/fetch|network/i.test(msg)) return 'Sem conexão com o servidor. Tente de novo.'
   return 'Não foi possível concluir. Tente de novo em instantes.'
 }

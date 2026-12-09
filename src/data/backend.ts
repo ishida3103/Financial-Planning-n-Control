@@ -17,8 +17,15 @@ export function supabaseConfigError(): string | null {
   if (BACKEND !== 'supabase') return null
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(SUPABASE_URL)) return 'VITE_SUPABASE_URL ausente ou inválida.'
   if (!SUPABASE_ANON_KEY) return 'VITE_SUPABASE_ANON_KEY ausente.'
+  if (!looksLikeSupabaseKey(SUPABASE_ANON_KEY))
+    return 'VITE_SUPABASE_ANON_KEY não parece uma chave do Supabase. Cole a "Publishable key" (sb_publishable_…) ou a "anon public" (eyJ…) de Project Settings → API Keys.'
   if (looksLikeServiceRole(SUPABASE_ANON_KEY)) return 'A chave configurada é a service_role. Use a chave anon/publishable; a service_role nunca pode ir para o navegador.'
   return null
+}
+
+/** Shape of a real key: new publishable/secret keys, or a legacy three-part JWT. */
+export function looksLikeSupabaseKey(key: string): boolean {
+  return /^sb_(publishable|secret)_[A-Za-z0-9_-]{10,}$/.test(key) || /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)
 }
 
 /** Legacy JWT keys carry the role in the payload; new-style secret keys start with `sb_secret_`. */

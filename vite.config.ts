@@ -49,6 +49,8 @@ function deployGuard(mode: string): Plugin {
       if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(env.VITE_SUPABASE_URL ?? '')) problems.push('VITE_SUPABASE_URL ausente ou inválida.')
       const key = env.VITE_SUPABASE_ANON_KEY ?? ''
       if (!key) problems.push('VITE_SUPABASE_ANON_KEY ausente.')
+      else if (!/^sb_(publishable|secret)_[A-Za-z0-9_-]{10,}$/.test(key) && !/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key))
+        problems.push('VITE_SUPABASE_ANON_KEY não parece uma chave do Supabase (esperado sb_publishable_… ou eyJ…). Confira se colou a chave, e não um texto de exemplo.')
       let role = ''
       try {
         role = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()).role ?? ''
