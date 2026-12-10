@@ -7,6 +7,7 @@ import { Amount, EmptyState, PageHeader, Segmented, Stat } from '@/components/pa
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { EndDateInput } from '@/components/end-date-input'
 import { useCollectionMutations } from '@/data/hooks'
 import { todayIso } from '@/domain/dates'
 import { money, parseAmount, toInputString } from '@/domain/money'
@@ -128,7 +129,7 @@ export function RecurrenceForm({ initial, preset, onDone }: { initial?: Recurren
       <div className="grid grid-cols-2 gap-3">
         <Field label="Primeira vez em">{(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
         <Field label="Termina em (opcional)" error={errors.end}>
-          {(p) => <Input {...p} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
+          {(p) => <EndDateInput {...p} start={start} value={end} onValueChange={setEnd} />}
         </Field>
       </div>
       <Field label="Categoria">

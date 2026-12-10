@@ -8,6 +8,7 @@ import { Amount, EmptyState, PageHeader, Panel, ProgressBar, Stat } from '@/comp
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { EndDateInput } from '@/components/end-date-input'
 import { repositories } from '@/data'
 import { useAllProfilesCollection, useCollection } from '@/data/hooks'
 import { useSession } from '@/data/session'
@@ -74,7 +75,7 @@ function TripForm({ initial, onDone }: { initial?: Trip; onDone: (id?: string) =
           {(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}
         </Field>
         <Field label="Volta" error={errors.end}>
-          {(p) => <Input {...p} type="date" value={end} onChange={(e) => setEnd(e.target.value)} />}
+          {(p) => <EndDateInput {...p} start={start} value={end} onValueChange={setEnd} />}
         </Field>
       </div>
       <div className="grid grid-cols-[7rem_1fr] gap-3">

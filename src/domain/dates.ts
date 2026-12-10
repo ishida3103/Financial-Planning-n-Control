@@ -1,4 +1,4 @@
-import { addMonths, format, getDaysInMonth, parseISO } from 'date-fns'
+import { addDays, addMonths, format, getDaysInMonth, isValid, parseISO } from 'date-fns'
 
 /** Calendar helpers on ISO strings (dates are local, no time zone math: a lançamento has a day, not an instant). */
 export const toMonth = (isoDate: string) => isoDate.slice(0, 7)
@@ -18,4 +18,11 @@ export function monthsBetween(from: string, to: string): string[] {
   const out: string[] = []
   for (let m = from; m <= to; m = shiftMonth(m, 1)) out.push(m)
   return out
+}
+
+/** The day after an ISO date ('2027-11-30' → '2027-12-01'). Empty or not 'YYYY-MM-DD' → ''. */
+export function nextDay(isoDate: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return ''
+  const d = parseISO(isoDate)
+  return isValid(d) ? format(addDays(d, 1), 'yyyy-MM-dd') : ''
 }

@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { EndDateInput } from '@/components/end-date-input'
 import { repositories } from '@/data'
 import { toMonth } from '@/domain/dates'
 import type { Transaction } from '@/domain/schemas'
@@ -166,7 +167,7 @@ export function TransactionsPage() {
           <div className="flex items-center gap-2">
             <Input type="date" aria-label="De" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
             <span className="text-sm text-muted-foreground">até</span>
-            <Input type="date" aria-label="Até" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+            <EndDateInput aria-label="Até" start={from} value={to} onValueChange={setTo} className="w-40" />
           </div>
         )}
         <div className="relative ml-auto w-full sm:w-64">
