@@ -29,6 +29,9 @@ import { RecurrencesPage } from '@/features/recurrences/RecurrencesPage'
 import { ImportPage } from '@/features/transactions/ImportPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 
+/** The app lives under /app; "/" is the landing page (docs/landing.md, public/_redirects). */
+const APP_BASE = '/app'
+
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } })
 
 const READY: Record<string, React.ReactNode> = {
@@ -63,7 +66,7 @@ const router = createBrowserRouter([
     ],
   },
   { path: '*', element: <AppShell /> },
-])
+], { basename: APP_BASE })
 
 /** Local mode (tests, offline dev): no active (or a deleted) profile → welcome screen (ADR-07). */
 function LocalGate() {

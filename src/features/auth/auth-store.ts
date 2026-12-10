@@ -73,5 +73,5 @@ export async function signOut() {
   await supabase().auth.signOut({ scope: 'local' })
   useSession.getState().setActiveProfile(null)
   // Nothing financial survives the session in memory or in the query cache.
-  window.location.assign('/')
+  window.location.assign('/app/')
 }

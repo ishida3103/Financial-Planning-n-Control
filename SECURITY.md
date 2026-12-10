@@ -91,8 +91,8 @@ Projeto `fygrwbjzrbdzalihgiyb` → menu lateral:
    - *Leaked password protection*: ligado, se o plano permitir.
 3. **Authentication → Multi-Factor:** *TOTP (App Authenticator)* **habilitado**.
 4. **Authentication → URL Configuration:**
-   - *Site URL*: o endereço publicado do app (enquanto isso, `http://localhost:5173`);
-   - *Redirect URLs*: o mesmo endereço, mais `http://localhost:5173` para desenvolvimento. Não use curingas amplos.
+   - *Site URL*: o endereço publicado do site (enquanto isso, `http://localhost:5173`);
+   - *Redirect URLs*: o endereço do app, que fica em `/app/` (a raiz é a landing; ver `docs/landing.md`), e, opcionalmente, `http://localhost:5173/app/`, só se for testar e-mails com o app rodando localmente. Não use curingas amplos.
 5. **Authentication → Sessions:**
    - *JWT expiry* (Project Settings → JWT, conforme a versão do painel): **900 segundos**;
    - *Detect and revoke compromised refresh tokens*: **ligado**.
@@ -106,7 +106,7 @@ Projeto `fygrwbjzrbdzalihgiyb` → menu lateral:
    - crie `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`, a chave anon/publishable, nunca a secret;
    - escopo: *Builds*.
 2. O `netlify.toml` define o build. O deploy **falha de propósito** (o site anterior continua no ar) se faltar alguma variável, se `VITE_DATA_BACKEND=local` estiver ligado ou se a chave for a `service_role`.
-3. Depois do primeiro deploy, volte à seção 4, item 4: coloque `https://financialpnc.netlify.app` como *Site URL* e em *Redirect URLs* no Supabase.
+3. Depois do primeiro deploy, volte à seção 4, item 4: coloque `https://financialpnc.netlify.app` como *Site URL* e `https://financialpnc.netlify.app/app/` em *Redirect URLs* no Supabase.
 4. **Domain management → HTTPS:** confirme que o certificado está ativo. O HSTS vem do `public/_headers`.
 5. Deploy Previews usam o mesmo banco de produção: não aceite pull requests de terceiros com previews ligados (Project configuration → Build & deploy → Deploy Previews).
 

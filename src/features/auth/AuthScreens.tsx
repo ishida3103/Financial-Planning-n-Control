@@ -12,12 +12,13 @@ function AuthLayout({ title, intro, children }: { title: string; intro?: ReactNo
   return (
     <main className="grid min-h-dvh place-items-center bg-canvas px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-8 flex items-center gap-2">
+        {/* Back to the landing page ("/"), outside the app's router. */}
+        <a href="/" className="mb-8 flex w-fit items-center gap-2 rounded-lg" aria-label="Trilha, página inicial">
           <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-primary font-bold text-primary-foreground">
             T
           </span>
           <span className="text-xl font-bold tracking-tight">Trilha</span>
-        </div>
+        </a>
         <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
         {intro && <div className="mt-2 text-muted-foreground">{intro}</div>}
         <div className="mt-6 rounded-xl border bg-card p-6">{children}</div>
@@ -28,9 +29,14 @@ function AuthLayout({ title, intro, children }: { title: string; intro?: ReactNo
 
 type Mode = 'signIn' | 'signUp' | 'forgot'
 
+/** The landing links to /app/?modo=entrar or /app/?modo=criar-conta to open the right form. */
+function modeFromUrl(): Mode {
+  return new URLSearchParams(window.location.search).get('modo') === 'criar-conta' ? 'signUp' : 'signIn'
+}
+
 /** Signed out: sign in, create an account or ask for a reset link. */
 export function SignedOutScreen() {
-  const [mode, setMode] = useState<Mode>('signIn')
+  const [mode, setMode] = useState<Mode>(modeFromUrl)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -62,7 +68,8 @@ export function SignedOutScreen() {
     setBusy(true)
     try {
       const auth = supabase().auth
-      const redirectTo = window.location.origin
+      // E-mail links come back to the app, not the landing (the landing forwards them anyway: public/landing-redirect.js).
+      const redirectTo = `${window.location.origin}/app/`
       if (mode === 'signIn') {
         const { error } = await auth.signInWithPassword({ email: clean, password })
         if (error) setErrors({ form: authErrorMessage(error) })

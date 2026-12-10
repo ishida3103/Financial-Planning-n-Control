@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createAccount, expectNoA11yViolations, startWithProfile, watchErrors } from './helpers'
 
 async function createProfile(page: Page, name: string, income: string) {
-  await page.goto('/configuracoes')
+  await page.goto('/app/configuracoes')
   await page.getByLabel('Nome').fill(name)
   await page.getByLabel('Renda mensal').fill(income)
   await page.getByRole('button', { name: 'Criar perfil' }).click()
@@ -23,7 +23,7 @@ test.describe('Grupos', () => {
     await switchTo(page, 'Lucas')
     await createAccount(page, { name: 'Inter corrente', balance: '3.000,00' })
 
-    await page.goto('/grupos')
+    await page.goto('/app/grupos')
     await page.getByRole('button', { name: 'Criar grupo' }).click()
     let d = page.getByRole('dialog')
     await d.getByLabel('Nome').fill('Casa')
@@ -36,7 +36,7 @@ test.describe('Grupos', () => {
     await expect(page.getByRole('tab', { name: /Casa · 2/ })).toBeVisible()
 
     // Lucas paga o mercado da casa inteiro.
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await page.getByRole('button', { name: 'Novo lançamento' }).click()
     d = page.getByRole('dialog')
     await d.getByLabel('Descrição').fill('Mercado do mês')
@@ -46,7 +46,7 @@ test.describe('Grupos', () => {
     await d.getByRole('button', { name: 'Lançar' }).click()
     await expect(d).toBeHidden()
 
-    await page.goto('/grupos')
+    await page.goto('/app/grupos')
     const members = page.getByRole('table', { name: /Orçamento, gasto e acerto de cada membro/ })
     // Parte do orçamento: 1.200 / 800. Deveria pagar: 300 / 200. Pagou: 500 / 0.
     await expect(members.getByRole('row', { name: /Lucas/ })).toContainText('1.200,00')
@@ -60,13 +60,13 @@ test.describe('Grupos', () => {
 
     // Ana vê o grupo e o gasto, mas não pode excluir o grupo.
     await switchTo(page, 'Ana')
-    await page.goto('/grupos')
+    await page.goto('/app/grupos')
     await expect(page.getByText('Mercado do mês')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Sair do grupo' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Excluir', exact: true })).toBeHidden()
 
     // O Painel alterna para a visão do grupo.
-    await page.goto('/')
+    await page.goto('/app/')
     await page.getByRole('radio', { name: 'Casa' }).click()
     await expect(page.getByText('Mercado do mês').first()).toBeVisible()
     done()
@@ -79,7 +79,7 @@ test.describe('Viagens', () => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '10.000,00' })
 
-    await page.goto('/viagens')
+    await page.goto('/app/viagens')
     await page.getByRole('button', { name: 'Planejar viagem' }).click()
     const d = page.getByRole('dialog')
     await d.getByLabel('Nome').fill('Lisboa')

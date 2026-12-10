@@ -5,7 +5,7 @@ import { createAccount, expectNoA11yViolations, startWithProfile, watchErrors } 
 test.describe('Primeiro acesso e perfil', () => {
   test('boas-vindas valida o nome e cria o perfil com categorias padrão', async ({ page }) => {
     const done = watchErrors(page)
-    await page.goto('/')
+    await page.goto('/app/')
     await expectNoA11yViolations(page)
     await page.getByRole('button', { name: 'Começar' }).click()
     await expect(page.getByText('Como devemos chamar você?')).toBeVisible()
@@ -76,7 +76,7 @@ test.describe('Contas', () => {
   test('cria, valida, edita, arquiva, reativa e exclui', async ({ page }) => {
     const done = watchErrors(page)
     await startWithProfile(page)
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText('Nenhuma conta ainda')).toBeVisible()
 
     await page.getByRole('button', { name: 'Cadastrar a primeira conta' }).click()
@@ -123,7 +123,7 @@ test.describe('Contas', () => {
 
   test('Esc fecha o formulário sem salvar', async ({ page }) => {
     await startWithProfile(page)
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await page.getByRole('button', { name: 'Cadastrar a primeira conta' }).click()
     await page.getByRole('dialog').getByLabel('Nome').fill('Rascunho')
     await page.keyboard.press('Escape')
@@ -136,7 +136,7 @@ test.describe('Categorias', () => {
   test('cria, impede duplicata, cria subcategoria, edita e exclui', async ({ page }) => {
     const done = watchErrors(page)
     await startWithProfile(page)
-    await page.goto('/categorias')
+    await page.goto('/app/categorias')
     await page.getByRole('button', { name: 'Nova categoria' }).click()
     let dialog = page.getByRole('dialog')
     await dialog.getByLabel('Nome').fill('mercado')
@@ -173,13 +173,13 @@ test.describe('Perfis e isolamento', () => {
     await startWithProfile(page, 'Lucas')
     await createAccount(page, { name: 'Conta do Lucas', balance: '100,00' })
 
-    await page.goto('/configuracoes')
+    await page.goto('/app/configuracoes')
     await page.getByLabel('Nome').fill('Ana')
     await page.getByLabel('Renda mensal').fill('8.000,00')
     await page.getByRole('button', { name: 'Criar perfil' }).click()
     await expect(page.getByText('Perfil Ana criado e ativo.')).toBeVisible()
 
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText('Nenhuma conta ainda')).toBeVisible()
     await createAccount(page, { name: 'Conta da Ana', balance: '50,00' })
     await expect(page.getByText('Conta do Lucas')).toBeHidden()
@@ -189,7 +189,7 @@ test.describe('Perfis e isolamento', () => {
     await expect(page.getByText('Conta do Lucas')).toBeVisible()
     await expect(page.getByText('Conta da Ana')).toBeHidden()
 
-    await page.goto('/configuracoes')
+    await page.goto('/app/configuracoes')
     await page.getByRole('button', { name: /Renda mensal R\$ 12.000,00/ }).click()
     await page.getByLabel('Renda mensal de Lucas').fill('13.500,00')
     await page.locator('#perfis').getByRole('button', { name: 'Salvar', exact: true }).click()
@@ -204,7 +204,7 @@ test.describe('Backup', () => {
     const done = watchErrors(page)
     await startWithProfile(page)
     await createAccount(page, { name: 'Antes do backup', balance: '10,00' })
-    await page.goto('/configuracoes')
+    await page.goto('/app/configuracoes')
     await expect(page.getByText('Nunca')).toBeVisible()
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Baixar backup' }).click()
@@ -216,12 +216,12 @@ test.describe('Backup', () => {
     await expect(page.getByText('Nunca')).toBeHidden()
 
     await createAccount(page, { name: 'Depois do backup', balance: '20,00' })
-    await page.goto('/configuracoes')
+    await page.goto('/app/configuracoes')
     await page.locator('input[type=file]').setInputFiles(path)
     await page.getByRole('alertdialog').getByRole('button', { name: 'Substituir dados' }).click()
     await expect(page.getByText('Continuar como')).toBeVisible()
     await page.getByRole('button', { name: /Lucas/ }).click()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText('Antes do backup')).toBeVisible()
     await expect(page.getByText('Depois do backup')).toBeHidden()
     done()
@@ -229,7 +229,7 @@ test.describe('Backup', () => {
 
   test('recusa arquivo que não é backup', async ({ page }) => {
     await startWithProfile(page)
-    await page.goto('/configuracoes')
+    await page.goto('/app/configuracoes')
     await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') })
     await expect(page.getByRole('alertdialog')).toBeHidden()
     await expect(page.locator('[data-sonner-toast]')).toBeVisible()
@@ -248,7 +248,7 @@ test.describe('Navegação', () => {
       await nav.getByRole('link', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     }
-    await page.goto('/grupos')
+    await page.goto('/app/grupos')
     await expect(page.getByText('Em construção')).toBeHidden()
     await expectNoA11yViolations(page)
     done()
@@ -265,7 +265,7 @@ test.describe('Movimento', () => {
   test('com "reduzir movimento", diálogo abre sem animação e o fundo não desfoca', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await startWithProfile(page)
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await page.getByRole('button', { name: 'Cadastrar a primeira conta' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()

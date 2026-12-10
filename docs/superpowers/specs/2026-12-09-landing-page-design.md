@@ -135,7 +135,7 @@ Arquivo `yUUU8aba0wWqVgHxxqIlcT` ("Projetos Principais"), página "Financial" (`
 
 ## Mudança de rumo: protótipo em HTML (2026-12-09)
 
-Com o limite do Figma atingido, o Lucas pediu para seguir direto em HTML. O protótipo completo está em `design/landing/index.html`. É um arquivo único, sem dependências além da fonte Inter, e segue a mesma estrutura de 12 seções deste documento.
+Com o limite do Figma atingido, o Lucas pediu para seguir direto em HTML. O protótipo foi feito em `design/landing/index.html` e depois virou a página real (ver abaixo). É um arquivo único, sem dependências além da fonte Inter, e segue a mesma estrutura de 12 seções deste documento.
 
 **Parallax:**
 - Feito em JS puro, com o atributo `data-speed` em cada camada.
@@ -148,4 +148,8 @@ Com o limite do Figma atingido, o Lucas pediu para seguir direto em HTML. O prot
 - A divisão em grupos é por renda ou por percentuais combinados, e a liquidação ("quem acerta com quem") existe só nos grupos.
 - Nas viagens, o app mostra o gasto por categoria e por pessoa.
 
-**Para ver:** `npx vite design/landing` e abrir o endereço indicado.
+## Publicação (2026-12-09)
+
+A landing virou a página inicial do site: `index.html` na raiz, com o JS em `landing/main.js`, e o app passou para `/app`. Os botões "Entrar" e "Criar conta" abrem o formulário certo do app. Rotas, redirecionamentos, CSP e o passo manual no Supabase estão em `docs/landing.md`.
+
+**Para ver:** `npm run dev` e abrir `http://localhost:5173/`.

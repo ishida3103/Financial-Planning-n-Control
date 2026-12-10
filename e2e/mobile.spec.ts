@@ -23,12 +23,12 @@ test('celular: todas as telas cabem na largura e passam no axe', async ({ page }
   await startWithProfile(page)
   await createAccount(page, { name: 'Inter corrente', balance: '2.500,00' })
   const routes = [
-    '/', '/lancamentos', '/contas', '/cartoes', '/recorrencias', '/categorias', '/orcamento', '/desejos',
+    '/app/', '/lancamentos', '/contas', '/cartoes', '/recorrencias', '/categorias', '/orcamento', '/desejos',
     '/relatorios', '/investimentos', '/metas', '/dividas', '/grupos', '/viagens', '/configuracoes', '/lancamentos/importar',
   ]
   const problems: string[] = []
   for (const route of routes) {
-    await page.goto(route)
+    await page.goto(route.startsWith('/app') ? route : `/app${route}`)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (overflow > 0) problems.push(`${route}: rolagem horizontal de ${overflow}px`)

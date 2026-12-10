@@ -2,13 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 import { createAccount, expectNoA11yViolations, startWithProfile, watchErrors } from './helpers'
 
 async function newEntry(page: Page) {
-  await page.goto('/lancamentos')
+  await page.goto('/app/lancamentos')
   await page.getByRole('button', { name: 'Novo lançamento' }).click()
   return page.getByRole('dialog')
 }
 
 async function createCard(page: Page) {
-  await page.goto('/cartoes')
+  await page.goto('/app/cartoes')
   await page.getByRole('button', { name: 'Cadastrar cartão' }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Nome').fill('Inter Black')
@@ -42,18 +42,18 @@ test.describe('Lançamentos', () => {
     await d.getByRole('button', { name: 'Lançar' }).click()
     await expect(page.getByText('Previsto', { exact: true })).toBeVisible()
 
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/950,10/).first()).toBeVisible()
 
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await page.getByRole('button', { name: 'Marcar Dentista como realizado' }).click()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/650,10/).first()).toBeVisible()
 
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await page.getByRole('button', { name: 'Excluir Mercado' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/700,00/).first()).toBeVisible()
     done()
   })
@@ -70,7 +70,7 @@ test.describe('Lançamentos', () => {
     await d.getByLabel('Para').selectOption({ label: 'Reserva' })
     await d.getByRole('button', { name: 'Lançar' }).click()
     await expect(d).toBeHidden()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/600,00/).first()).toBeVisible()
     await expect(page.getByText(/400,00/).first()).toBeVisible()
     await expect(page.getByText(/Total em reais/)).toContainText('1.000,00')
@@ -109,10 +109,10 @@ test.describe('Cartões', () => {
     await expect(pay).toBeHidden()
     await expect(page.getByText(/Disponível: R\$\s4\.200,00/)).toBeVisible()
 
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/4\.600,00/).first()).toBeVisible()
 
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await page.getByRole('button', { name: 'Excluir Geladeira (1/3)' }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Todas as parcelas' }).click()
     await expect(page.getByText(/Geladeira/)).toBeHidden()
@@ -125,7 +125,7 @@ test.describe('Recorrências', () => {
     const done = watchErrors(page)
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
-    await page.goto('/recorrencias')
+    await page.goto('/app/recorrencias')
     await page.getByRole('button', { name: 'Criar recorrência' }).click()
     const d = page.getByRole('dialog')
     await d.getByLabel('Descrição').fill('Streaming')
@@ -136,7 +136,7 @@ test.describe('Recorrências', () => {
     await expect(page.getByText(/55,90/).first()).toBeVisible()
     await expectNoA11yViolations(page)
 
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await expect(page.getByText('Streaming').first()).toBeVisible()
     await expect(page.getByText('Previsto', { exact: true }).first()).toBeVisible()
 
@@ -153,7 +153,7 @@ test.describe('Recorrências', () => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
     await createCard(page) // fecha dia 5
-    await page.goto('/recorrencias')
+    await page.goto('/app/recorrencias')
     await page.getByRole('button', { name: 'Criar recorrência' }).click()
     const d = page.getByRole('dialog')
     await d.getByLabel('Descrição').fill('Streaming')
@@ -163,7 +163,7 @@ test.describe('Recorrências', () => {
     await d.getByRole('button', { name: 'Criar recorrência' }).click()
     await expect(d).toBeHidden()
 
-    await page.goto('/cartoes')
+    await page.goto('/app/cartoes')
     const tabs = page.getByRole('tablist', { name: 'Faturas do Inter Black' })
     // dia 10 passa do fechamento (5): cada cobrança cai na fatura do mês seguinte, muito além das 2 materializadas
     const june = tabs.getByRole('tab', { name: /^junho/i })
@@ -182,7 +182,7 @@ test.describe('Recorrências', () => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
     await createCard(page) // fecha dia 5
-    await page.goto('/recorrencias')
+    await page.goto('/app/recorrencias')
     await page.getByRole('button', { name: 'Criar recorrência' }).click()
     const d = page.getByRole('dialog')
     await d.getByLabel('Descrição').fill('Streaming')
@@ -196,7 +196,7 @@ test.describe('Recorrências', () => {
     await d.getByRole('button', { name: 'Salvar alterações' }).click()
     await expect(d).toBeHidden()
 
-    await page.goto('/cartoes')
+    await page.goto('/app/cartoes')
     const tabs = page.getByRole('tablist', { name: 'Faturas do Inter Black' })
     for (const m of [/^janeiro/i, /^fevereiro/i, /^março/i]) await expect(tabs.getByRole('tab', { name: m })).toContainText('55,90')
     done()
@@ -234,7 +234,7 @@ test.describe('Importação', () => {
     await page.getByLabel('Até', { exact: true }).fill('2026-12-31')
     await expect(page.getByText('SALARIO EMPRESA')).toBeVisible()
     await expect(page.getByText('UBER TRIP')).toBeVisible()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/8\.964,50/).first()).toBeVisible()
     done()
   })
@@ -250,13 +250,13 @@ test.describe('Categorias', () => {
     await d.getByLabel('Categoria').selectOption({ label: 'Lazer' })
     await d.getByRole('button', { name: 'Lançar' }).click()
     await expect(d).toBeHidden()
-    await page.goto('/categorias')
+    await page.goto('/app/categorias')
     await page.getByRole('button', { name: 'Excluir Lazer' }).click()
     const m = page.getByRole('dialog')
     await expect(m.getByText(/Escolha para onde eles vão/)).toBeVisible()
     await m.getByLabel('Mover para').selectOption({ label: 'Mercado' })
     await m.getByRole('button', { name: 'Mover e excluir' }).click()
-    await page.goto('/lancamentos')
+    await page.goto('/app/lancamentos')
     await expect(page.getByText(/Mercado · Inter corrente/)).toBeVisible()
   })
 })

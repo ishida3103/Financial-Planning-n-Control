@@ -12,7 +12,7 @@ export function watchErrors(page: Page) {
 }
 
 export async function startWithProfile(page: Page, name = 'Lucas', income = '12.000,00') {
-  await page.goto('/')
+  await page.goto('/app/')
   await page.getByLabel('Seu nome').fill(name)
   if (income) await page.getByLabel('Renda mensal (opcional)').fill(income)
   await page.getByRole('button', { name: 'Começar' }).click()
@@ -23,7 +23,7 @@ export async function createAccount(
   page: Page,
   a: { name: string; type?: string; bank?: string; currency?: string; balance: string; date?: string },
 ) {
-  await page.goto('/contas')
+  await page.goto('/app/contas')
   const first = page.getByRole('button', { name: 'Cadastrar a primeira conta' })
   if (await first.isVisible()) await first.click()
   else await page.getByRole('button', { name: 'Nova conta' }).click()

@@ -1,1 +1,19 @@
-/*  /index.html  200
+# Rotas no Netlify (docs/landing.md). A landing é o index.html da raiz; o app (SPA) vive em /app.
+/app/*                 /app/index.html        200
+
+# Endereços antigos do app, de antes da landing: levam para o mesmo lugar dentro de /app.
+/lancamentos/*         /app/lancamentos/:splat  301
+/lancamentos           /app/lancamentos         301
+/contas                /app/contas              301
+/cartoes               /app/cartoes             301
+/recorrencias          /app/recorrencias        301
+/categorias            /app/categorias          301
+/orcamento             /app/orcamento           301
+/desejos               /app/desejos             301
+/relatorios            /app/relatorios          301
+/investimentos         /app/investimentos       301
+/metas                 /app/metas               301
+/dividas               /app/dividas             301
+/grupos                /app/grupos              301
+/viagens               /app/viagens             301
+/configuracoes         /app/configuracoes       301

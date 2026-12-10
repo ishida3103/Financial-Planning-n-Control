@@ -64,9 +64,36 @@ function deployGuard(mode: string): Plugin {
   }
 }
 
+/**
+ * Two pages (docs/landing.md): the landing at "/" (index.html) and the app at "/app" (app/index.html).
+ * In dev, any /app/... route without a file serves the app's HTML, as public/_redirects does on Netlify.
+ */
+function appRoutesInDev(): Plugin {
+  return {
+    name: 'trilha-app-routes-dev',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const path = (req.url ?? '').split('?')[0]
+        if (req.method === 'GET' && (path === '/app' || (path.startsWith('/app/') && !path.slice(5).includes('.'))))
+          req.url = '/app/index.html'
+        next()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), securityMeta(), deployGuard(mode)],
+  plugins: [react(), tailwindcss(), securityMeta(), deployGuard(mode), appRoutesInDev()],
+  build: {
+    rollupOptions: {
+      input: {
+        landing: fileURLToPath(new URL('./index.html', import.meta.url)),
+        app: fileURLToPath(new URL('./app/index.html', import.meta.url)),
+      },
+    },
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

@@ -141,7 +141,7 @@ Versões conferidas no `package.json` em 2026-12-09: Vite 8.4, React 19.3, TypeS
 | Linguagem | TypeScript (modo `strict`) | 7.0 | Tipos para dinheiro, ids e contratos de repositório | JavaScript (sem segurança de tipos) |
 | Build / dev server | Vite | 8.4 | Restrição do autor; dev server rápido. O `server.proxy` ficou vazio: as APIs aceitam CORS | Next.js (exige servidor; desnecessário sem backend) |
 | UI | React | 19.3 | Restrição do autor; ecossistema shadcn | — |
-| Roteamento | React Router (modo SPA) | 8.5 | Padrão maduro; funciona estático no Netlify com redirect `/* /index.html 200` | TanStack Router (bom, mas menos familiar) |
+| Roteamento | React Router (modo SPA) | 8.5 | Padrão maduro; funciona estático no Netlify; o app vive em `/app` (`basename`) com redirect `/app/* /app/index.html 200`, e a raiz é a landing (`docs/landing.md`) | TanStack Router (bom, mas menos familiar) |
 | Componentes | shadcn/ui "base-nova" sobre Base UI, em `src/components/ui` | CLI 4 · Base UI 1.9 | Código copiado para o projeto; acessível; editável | ReUI (previsto na v1.0, não adotado: as tabelas são HTML simples); Untitled UI React (kit Figma pago); MUI (visual menos autoral) |
 | Estilo | Tailwind CSS + tokens CSS (`--cat-*`, `--chart-*`, `--positive`, `--negative`) | 4.3 | Base do shadcn; tokens definidos no `DESIGN.md` | CSS Modules |
 | Animação | `tw-animate-css` + transições CSS; respeita "reduzir movimento" | 1.4 | Suficiente para as microinterações; sem dependência de runtime | Motion (previsto na v1.0, não adotado) |
@@ -878,7 +878,7 @@ Checklist para quando o autor pedir a ligação. Pensado para ser executado em u
 9. Trocar o seletor de perfis por login (Supabase Auth) e convite para grupos.
 
 **Netlify**
-10. `netlify.toml`: `build.command = "npm run build"`, `publish = "dist"`, redirect `/* /index.html 200`, e `/proxy/* → /.netlify/functions/:splat`.
+10. `netlify.toml`: `build.command = "npm run build"`, `publish = "dist"`, redirects em `public/_redirects` (`/app/*` para a SPA, endereços antigos com 301; ver `docs/landing.md`), e `/proxy/* → /.netlify/functions/:splat`.
 11. Criar `netlify/functions/brapi` e apontar `features/investments/quotes.ts` para `/proxy/brapi` (token em variável de ambiente do Netlify, sem prefixo `VITE_`, e removido de `settings`). BCB, AwesomeAPI e CoinGecko continuam diretos do navegador.
 12. Scheduled Function diária para materializar recorrências (reusa `src/domain/recurrence`).
 

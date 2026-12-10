@@ -1,7 +1,7 @@
 # Deploy do Trilha no Netlify (System-Design §13, SECURITY.md).
 # As variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY ficam no painel do Netlify
 # (Project configuration → Environment variables), nunca neste arquivo.
-# Cabeçalhos de segurança: public/_headers. Rotas da SPA: public/_redirects.
+# Cabeçalhos de segurança: public/_headers. Rotas (landing em /, app em /app): public/_redirects e docs/landing.md.
 
 [build]
   command = "npm ci && npm run build"

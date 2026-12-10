@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { createAccount, expectNoA11yViolations, startWithProfile, watchErrors } from './helpers'
 
 async function expense(page: Page, description: string, value: string, category?: string, date?: string) {
-  await page.goto('/lancamentos')
+  await page.goto('/app/lancamentos')
   await page.getByRole('button', { name: 'Novo lançamento' }).click()
   const d = page.getByRole('dialog')
   await d.getByLabel('Descrição').fill(description)
@@ -19,7 +19,7 @@ test.describe('Orçamento', () => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '2.000,00', date: '2026-11-01' })
     await expense(page, 'Feira', '300,00', 'Mercado', '2026-12-03')
-    await page.goto('/orcamento')
+    await page.goto('/app/orcamento')
     const input = page.getByLabel('Planejado para Mercado')
     await input.fill('500,00')
     await input.press('Enter')
@@ -41,7 +41,7 @@ test.describe('Desejos e cenários', () => {
     const done = watchErrors(page)
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '10.000,00' })
-    await page.goto('/desejos')
+    await page.goto('/app/desejos')
     await page.getByRole('button', { name: 'Criar lista' }).click()
     let d = page.getByRole('dialog')
     await d.getByLabel('Nome').fill('Casa nova')
@@ -72,7 +72,7 @@ test.describe('Desejos e cenários', () => {
 
     await page.getByRole('button', { name: 'Descartar cenário' }).click()
     await expect(page.getByText('Nenhum cenário ainda')).toBeVisible()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/10\.000,00/).first()).toBeVisible()
     done()
   })
@@ -80,7 +80,7 @@ test.describe('Desejos e cenários', () => {
   test('"Comprei" abre o lançamento preenchido e marca o item', async ({ page }) => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
-    await page.goto('/desejos')
+    await page.goto('/app/desejos')
     await page.getByRole('button', { name: 'Criar lista' }).click()
     await page.getByRole('dialog').getByLabel('Nome').fill('Eletrônicos')
     await page.getByRole('dialog').getByRole('button', { name: 'Criar lista' }).click()
@@ -94,7 +94,7 @@ test.describe('Desejos e cenários', () => {
     await expect(d.getByLabel('Valor')).toHaveValue('250,00')
     await d.getByRole('button', { name: 'Lançar' }).click()
     await expect(page.getByRole('button', { name: 'Desmarcar Fone como comprado' })).toBeVisible()
-    await page.goto('/contas')
+    await page.goto('/app/contas')
     await expect(page.getByText(/750,00/).first()).toBeVisible()
   })
 })
@@ -105,7 +105,7 @@ test.describe('Painel e relatórios com dados reais', () => {
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '3.000,00', date: '2026-11-01' })
     await expense(page, 'Mercado da semana', '420,00', 'Mercado', '2026-12-04')
-    await page.goto('/')
+    await page.goto('/app/')
     await expect(page.getByText('Estes números são um exemplo.')).toBeHidden()
     const balance = page.getByRole('link', { name: /Saldo em contas/ })
     await expect(balance).toContainText('2.580,00')
@@ -114,7 +114,7 @@ test.describe('Painel e relatórios com dados reais', () => {
     await expect(page.getByText('Mercado da semana')).toBeVisible()
     await expectNoA11yViolations(page)
 
-    await page.goto('/relatorios')
+    await page.goto('/app/relatorios')
     await expect(page.getByRole('heading', { name: 'Relatórios', level: 1 })).toBeVisible()
     await page.getByRole('button', { name: 'Ver como tabela' }).click()
     await expect(page.getByRole('row').filter({ hasText: /dezembro 2026/i })).toContainText('420,00')
@@ -130,7 +130,7 @@ test.describe('Painel — renda comprometida', () => {
     const done = watchErrors(page)
     await startWithProfile(page) // renda do perfil: 12.000,00
     await createAccount(page, { name: 'Inter corrente', balance: '1.000,00' })
-    await page.goto('/cartoes')
+    await page.goto('/app/cartoes')
     await page.getByRole('button', { name: 'Cadastrar cartão' }).click()
     const c = page.getByRole('dialog')
     await c.getByLabel('Nome').fill('Inter Black')
@@ -140,7 +140,7 @@ test.describe('Painel — renda comprometida', () => {
     await expect(c).toBeHidden()
 
     const recurrence = async (description: string, value: string, start: string, card?: string) => {
-      await page.goto('/recorrencias')
+      await page.goto('/app/recorrencias')
       await page.getByRole('button', { name: 'Nova recorrência' }).click()
       const d = page.getByRole('dialog')
       await d.getByLabel('Descrição').fill(description)
@@ -154,7 +154,7 @@ test.describe('Painel — renda comprometida', () => {
     // dia 10 passa do fechamento (5): a cobrança de 10/12 cai na fatura de janeiro
     await recurrence('Academia', '600,00', '2026-12-10', 'Inter Black')
 
-    await page.goto('/')
+    await page.goto('/app/')
     const card = page.getByRole('region', { name: /Já comprometido em janeiro/ })
     await expect(card).toContainText('3.600,00')
     await expect(card).toContainText('30%')
@@ -173,7 +173,7 @@ test.describe('Orçamento — copiar valores para', () => {
     const done = watchErrors(page)
     await startWithProfile(page)
     await createAccount(page, { name: 'Inter corrente', balance: '2.000,00' })
-    await page.goto('/orcamento')
+    await page.goto('/app/orcamento')
     const copy = page.getByRole('button', { name: /Copiar valores para/ })
     await expect(copy).toBeDisabled() // nada planejado ainda
     for (const [cat, value] of [['Mercado', '1.500,00'], ['Transporte', '400,00']]) {
