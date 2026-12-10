@@ -36,12 +36,11 @@ O endereço publicado (`https://financialpnc.netlify.app`) abre a **landing page
 - O logo "Trilha" nas telas de login e cadastro leva de volta para a landing (`/`).
 - "Sair" leva para `/app/` (tela de login).
 
-### Redirecionamentos automáticos da landing (`public/landing-redirect.js`)
+### Links de e-mail que caem na landing (`public/landing-redirect.js`)
 
-Roda no `<head>` da landing, antes de a página aparecer:
+Roda no `<head>` da landing, antes de a página aparecer. Se a URL traz `?code=`, `?error=` ou `#access_token=` (confirmação de cadastro, nova senha), a pessoa segue para `/app/` com os parâmetros intactos. Isso cobre e-mails antigos e o caso de o Supabase usar a *Site URL* (raiz) porque `/app/` ainda não está nas *Redirect URLs*.
 
-1. **Links de e-mail.** Se a URL traz `?code=`, `?error=` ou `#access_token=` (confirmação de cadastro, nova senha), a pessoa segue para `/app/` com os parâmetros intactos. Isso cobre e-mails antigos e o caso de o Supabase usar a *Site URL* (raiz) porque `/app/` ainda não está nas *Redirect URLs*.
-2. **Já logado.** Se existe uma sessão do Supabase salva no navegador (chave `sb-…-auth-token` no `localStorage`), a pessoa vai direto para `/app/`. Uma sessão vencida cai no login, e o Supabase a apaga; na próxima visita a landing volta a aparecer.
+**A landing não redireciona quem "parece logado".** Uma primeira versão mandava ao app qualquer navegador com sessão do Supabase salva (`sb-…-auth-token`), mas a sessão salva pode estar vencida: o app mostrava o login e a pessoa nunca mais via a landing. Saber se a sessão vale exige consultar o servidor. Quem está logado clica em "Entrar" e o app abre direto no painel.
 
 ### Segurança (CSP)
 
@@ -54,7 +53,7 @@ Os links de e-mail agora pedem para voltar a `https://financialpnc.netlify.app/a
 - `https://financialpnc.netlify.app/app/`
 - `http://localhost:5173/app/`, **opcional**: só para testar e-mails de cadastro ou de nova senha com o app rodando no seu computador
 
-A *Site URL* pode continuar `https://financialpnc.netlify.app`. Enquanto o passo não for feito, o Supabase manda os links para a raiz, e a landing os encaminha ao app (item 1 acima); funciona, só com um salto a mais.
+A *Site URL* pode continuar `https://financialpnc.netlify.app`. Enquanto o passo não for feito, o Supabase manda os links para a raiz, e a landing os encaminha ao app (seção acima); funciona, só com um salto a mais.
 
 ## Desenvolvimento e testes
 
