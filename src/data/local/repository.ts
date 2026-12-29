@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { NotFoundError, type Repository, type RowBase } from '../contracts'
+import { NotFoundError, type CreateManyOptions, type Repository, type RowBase } from '../contracts'
 import { CorruptCollectionError, type LocalStore } from './storage'
 
 interface Options<S extends z.ZodType<RowBase>> {
@@ -66,10 +66,27 @@ export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Option
       const [row] = await this.createMany([input])
       return row
     },
-    async createMany(inputs: readonly I[], createOpts?: { keepIds?: boolean }) {
+    async createMany(inputs: readonly I[], createOpts?: CreateManyOptions) {
       const owner = currentOwner()
       const stamp = now()
-      const rows = inputs.map(
+      const all = readAll()
+      const cols = createOpts?.ignoreConflictsOn ?? []
+      // Same rule as a Postgres unique key: a key with any null never conflicts.
+      const keyOf = (r: object) => {
+        const values = cols.map((c) => (r as Record<string, unknown>)[c])
+        return values.some((v) => v === null || v === undefined) ? null : JSON.stringify(values)
+      }
+      const taken = new Set(cols.length ? all.map(keyOf).filter((k): k is string => k !== null) : [])
+      const fresh = cols.length
+        ? inputs.filter((input) => {
+            const key = keyOf(input as object)
+            if (key === null) return true
+            if (taken.has(key)) return false
+            taken.add(key)
+            return true
+          })
+        : inputs
+      const rows = fresh.map(
         (input) =>
           schema.parse({
             ...(input as object),
@@ -79,7 +96,7 @@ export function createLocalRepository<S extends z.ZodType<RowBase>>(opts: Option
             updated_at: stamp,
           }) as T,
       )
-      store.write(collection, [...readAll(), ...rows])
+      if (rows.length) store.write(collection, [...all, ...rows])
       return rows
     },
     async removeMany(ids: readonly string[]) {

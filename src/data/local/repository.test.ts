@@ -36,6 +36,20 @@ const inter = {
 beforeEach(() => window.localStorage.clear())
 
 describe('local repository', () => {
+  it('ignoreConflictsOn skips inputs whose key already exists, in the store or in the same call', async () => {
+    const { accounts } = setup()
+    await accounts.create(inter)
+    const created = await accounts.createMany([inter, { ...inter, name: 'C6' }, { ...inter, name: 'C6' }], { ignoreConflictsOn: ['name'] })
+    expect(created.map((a) => a.name)).toEqual(['C6'])
+    expect((await accounts.list()).map((a) => a.name).sort()).toEqual(['C6', 'Inter'])
+  })
+
+  it('ignoreConflictsOn never treats a missing key value as a conflict', async () => {
+    const { accounts } = setup()
+    const created = await accounts.createMany([inter, inter], { ignoreConflictsOn: ['name', 'institution'] })
+    expect(created).toHaveLength(2)
+  })
+
   it('creates rows with id, owner and timestamps', async () => {
     const { accounts } = setup()
     const created = await accounts.create(inter)

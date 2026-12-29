@@ -6,6 +6,9 @@ import { currentMonth, monthStart, shiftMonth } from '@/domain/dates'
 import { missingOccurrences, plannedDrift, plannedFields } from '@/domain/recurrence'
 import type { Transaction } from '@/domain/schemas'
 
+/** Unique key of a recurrence's lançamento (constraint `transactions_recurrence_occurrence_key`). */
+export const RECURRENCE_OCCURRENCE_KEY = ['recurrence_id', 'date'] as const
+
 /**
  * Creates the planned lançamentos of every active recurrence from the start of the current month
  * to the end of the next one (RF-54). Idempotent: keyed by recurrence id + date.
@@ -34,7 +37,8 @@ export function useRecurrenceSync() {
     if (!inputs.length && !drift.length) return
     running.current = true
     Promise.all([
-      inputs.length ? repositories.transactions.createMany(inputs as never) : null,
+      // Another tab or device may have created the same occurrence meanwhile: the unique key skips it.
+      inputs.length ? repositories.transactions.createMany(inputs as never, { ignoreConflictsOn: RECURRENCE_OCCURRENCE_KEY }) : null,
       ...drift.map((d) => repositories.transactions.update(d.id, d.patch)),
     ])
       .then(() => client.invalidateQueries({ queryKey: ['transactions'] }))

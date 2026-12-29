@@ -1,4 +1,5 @@
 import { COLLECTIONS, repositories, type Repositories } from '.'
+import type { CreateManyOptions } from './contracts'
 
 type Row = Record<string, unknown>
 export type ImportPlan = Partial<Record<keyof Repositories, Row[]>>
@@ -122,8 +123,9 @@ export async function runCloudImport(plan: ImportPlan, onProgress?: (done: numbe
         continue
       }
     }
-    const repo = repositories[key] as unknown as { createMany(r: Row[], o: { keepIds: boolean }): Promise<unknown[]> }
-    await repo.createMany(rows, { keepIds: true })
+    const repo = repositories[key] as unknown as { createMany(r: Row[], o: CreateManyOptions): Promise<unknown[]> }
+    // A recurrence's lançamento may already exist in the account (created by the sync): keep that one.
+    await repo.createMany(rows, { keepIds: true, ignoreConflictsOn: key === 'transactions' ? ['recurrence_id', 'date'] : undefined })
     done += rows.length
     onProgress?.(done, total)
   }
