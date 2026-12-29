@@ -75,6 +75,28 @@ export function invoiceSummary(cardId: string, invoiceMonth: string, txs: readon
   return { purchases, paid, open: purchases - paid }
 }
 
+const invoiceKey = (cardId: string, invoiceMonth: string) => `${cardId}:${invoiceMonth}`
+
+/** Invoices (`card:month`) with something left to pay: purchases minus payments made to that invoice. */
+export function openInvoices(txs: readonly Tx[]): Set<string> {
+  const left = new Map<string, number>()
+  const add = (key: string, minor: number) => left.set(key, (left.get(key) ?? 0) + minor)
+  for (const t of txs) {
+    if (t.kind === 'expense' && t.card_id && t.invoice_month) add(invoiceKey(t.card_id, t.invoice_month), t.amount_minor)
+    if (t.kind === 'transfer' && t.status === 'done' && t.to_card_id && t.invoice_month)
+      add(invoiceKey(t.to_card_id, t.invoice_month), -(t.to_amount_minor ?? t.amount_minor))
+  }
+  return new Set([...left].filter(([, minor]) => minor > 0).map(([key]) => key))
+}
+
+/**
+ * A card purchase already made whose invoice is still open (unpaid or partly paid): "pendente".
+ * It is spending of its invoice month, but no money has left an account yet — that happens with the payment.
+ */
+export function isPendingCardCharge(t: Pick<Tx, 'kind' | 'status' | 'card_id' | 'invoice_month'>, open: ReadonlySet<string>): boolean {
+  return t.kind === 'expense' && t.status === 'done' && !!t.card_id && !!t.invoice_month && open.has(invoiceKey(t.card_id, t.invoice_month))
+}
+
 /** Limit in use = every purchase not yet paid, across all invoices (RF-47). */
 export function cardUsedLimit(cardId: string, txs: readonly Tx[]): number {
   let used = 0

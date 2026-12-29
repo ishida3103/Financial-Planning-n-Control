@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { EndDateInput } from '@/components/end-date-input'
 import { repositories } from '@/data'
 import { toMonth } from '@/domain/dates'
+import { isPendingCardCharge, openInvoices } from '@/domain/ledger'
 import type { Transaction } from '@/domain/schemas'
 import { useFinance } from '@/features/finance/useFinance'
 import { useMyGroups } from '@/features/groups/useMyGroups'
@@ -53,8 +54,13 @@ export function TransactionsPage() {
   const [text, setText] = useState('')
   const [deleting, setDeleting] = useState<Transaction | null>(null)
 
+  // Card purchases whose invoice isn't paid yet: shown as "Pendente" (no money has left an account).
+  const open = useMemo(() => openInvoices(f.transactions), [f.transactions])
+  const pending = (t: Transaction) => isPendingCardCharge(t, open)
+
   const rows = useMemo(() => {
     const q = text.trim().toLowerCase()
+    const situation = (t: Transaction) => (t.status === 'planned' ? 'planned' : isPendingCardCharge(t, open) ? 'pending' : 'done')
     const childOf = (id: string | null) => f.categories.find((c) => c.id === id)?.parent_id
     return f.transactions
       .filter((t) => {
@@ -69,14 +75,14 @@ export function TransactionsPage() {
         }
         if (categoryId && t.category_id !== categoryId && childOf(t.category_id) !== categoryId) return false
         if (kind && t.kind !== kind) return false
-        if (status && t.status !== status) return false
+        if (status && situation(t) !== status) return false
         if (groupId && t.group_id !== groupId) return false
         if (tripId && t.trip_id !== tripId) return false
         if (q && !t.description.toLowerCase().includes(q) && !t.notes.toLowerCase().includes(q)) return false
         return true
       })
       .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))
-  }, [f.transactions, f.categories, period, month, from, to, where, categoryId, kind, status, groupId, tripId, text])
+  }, [f.transactions, f.categories, open, period, month, from, to, where, categoryId, kind, status, groupId, tripId, text])
 
   const totals = useMemo(() => {
     let income = 0
@@ -226,6 +232,7 @@ export function TransactionsPage() {
                 <option value="">Todas</option>
                 <option value="done">Realizados</option>
                 <option value="planned">Previstos</option>
+                <option value="pending">Pendentes (fatura em aberto)</option>
               </NativeSelect>
             )}
           </Field>
@@ -333,6 +340,14 @@ export function TransactionsPage() {
                           {t.status === 'planned' && (
                             <span className="shrink-0 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">Previsto</span>
                           )}
+                          {pending(t) && (
+                            <span
+                              className="shrink-0 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground"
+                              title="A fatura deste cartão ainda não foi paga: o valor sai da conta no pagamento."
+                            >
+                              Pendente
+                            </span>
+                          )}
                         </span>
                         <span className="block truncate text-sm text-muted-foreground">{describe(t)}</span>
                       </span>
@@ -341,7 +356,7 @@ export function TransactionsPage() {
                           minor={t.amount_minor}
                           currency={t.currency}
                           signed={t.kind === 'income' ? 'income' : t.kind === 'expense' ? 'expense' : 'neutral'}
-                          className={cn('font-medium', t.status === 'planned' && 'text-muted-foreground')}
+                          className={cn('font-medium', (t.status === 'planned' || pending(t)) && 'text-muted-foreground')}
                         />
                         {t.currency !== 'BRL' && (
                           <span className="tabular block text-xs text-muted-foreground">

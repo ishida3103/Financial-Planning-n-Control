@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { schedule, debtStatus } from './debt'
 import { parseRate, rateFor, toBrlMinor } from './fx'
-import { accountBalance, cardUsedLimit, goalBalance, goalMonthlyNeeded, invoiceDueDate, invoiceMonthFor, invoiceSummary, splitInstallments } from './ledger'
+import { accountBalance, cardUsedLimit, goalBalance, goalMonthlyNeeded, invoiceDueDate, invoiceMonthFor, invoiceSummary, isPendingCardCharge, openInvoices, splitInstallments } from './ledger'
 import { missingOccurrences, monthlyEquivalent, occurrences } from './recurrence'
 
 const base = {
@@ -40,6 +40,38 @@ describe('RF-01 / RF-08 — saldos', () => {
     expect(accountBalance(inter, txs)).toBe(90_000)
     expect(invoiceSummary('c', '2026-12', txs)).toEqual({ purchases: 10_000, paid: 10_000, open: 0 })
     expect(cardUsedLimit('c', txs)).toBe(0)
+  })
+})
+
+describe('compra no cartão pendente até a fatura ser paga', () => {
+  const purchase = { ...base, kind: 'expense' as const, date: '2026-12-02', amount_minor: 10_000, account_id: null, card_id: 'c', invoice_month: '2026-12' }
+  const pay = (minor: number, status: 'done' | 'planned' = 'done') => ({
+    ...base,
+    status,
+    kind: 'transfer' as const,
+    date: '2026-12-15',
+    amount_minor: minor,
+    account_id: 'inter',
+    to_card_id: 'c',
+    invoice_month: '2026-12',
+  })
+
+  it('fica pendente com a fatura em aberto, e o saldo da conta não muda', () => {
+    const txs = [purchase]
+    expect(isPendingCardCharge(purchase, openInvoices(txs))).toBe(true)
+    expect(accountBalance(inter, txs)).toBe(100_000)
+  })
+  it('continua pendente com pagamento parcial ou só previsto', () => {
+    expect(isPendingCardCharge(purchase, openInvoices([purchase, pay(4_000)]))).toBe(true)
+    expect(isPendingCardCharge(purchase, openInvoices([purchase, pay(10_000, 'planned')]))).toBe(true)
+  })
+  it('deixa de ser pendente quando a fatura é paga inteira', () => {
+    expect(isPendingCardCharge(purchase, openInvoices([purchase, pay(10_000)]))).toBe(false)
+  })
+  it('só vale para compra realizada no cartão', () => {
+    const open = openInvoices([purchase])
+    expect(isPendingCardCharge({ ...purchase, status: 'planned' }, open)).toBe(false)
+    expect(isPendingCardCharge({ ...purchase, card_id: null, invoice_month: null }, open)).toBe(false)
   })
 })
 

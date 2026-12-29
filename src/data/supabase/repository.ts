@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { z } from 'zod'
-import { NotFoundError, type Repository, type RowBase } from '../contracts'
+import { NotFoundError, type CreateManyOptions, type Repository, type RowBase } from '../contracts'
 import type { InputOf } from '../local/repository'
 
 interface Options<S extends z.ZodType<RowBase>> {
@@ -108,7 +108,7 @@ export function createSupabaseRepository<S extends z.ZodType<RowBase>>(opts: Opt
       const [row] = await this.createMany([input])
       return row
     },
-    async createMany(inputs: readonly I[], createOpts?: { keepIds?: boolean }) {
+    async createMany(inputs: readonly I[], createOpts?: CreateManyOptions) {
       if (!inputs.length) return []
       const own = owner()
       const stamp = now()
@@ -124,9 +124,15 @@ export function createSupabaseRepository<S extends z.ZodType<RowBase>>(opts: Opt
         // Tables like fx_rates keep owner_id only in the database (the domain schema has none).
         return toRow(own ? { ...parsed, owner_id: own } : parsed)
       })
+      const conflict = createOpts?.ignoreConflictsOn
       const out: T[] = []
       for (let i = 0; i < rows.length; i += CHUNK) {
-        const { data, error } = await db().from(table).insert(rows.slice(i, i + CHUNK)).select('*')
+        const chunk = rows.slice(i, i + CHUNK)
+        // INSERT … ON CONFLICT DO NOTHING: the unique key in the database decides, even between two devices at once.
+        const write = conflict?.length
+          ? db().from(table).upsert(chunk, { onConflict: conflict.join(','), ignoreDuplicates: true })
+          : db().from(table).insert(chunk)
+        const { data, error } = await write.select('*')
         if (error) throw toDataError(error)
         out.push(...(data ?? []).map((r) => fromRow(r as Record<string, unknown>)))
       }
